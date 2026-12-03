@@ -17,6 +17,10 @@ All notable changes to OpenDQV are documented here.
 
 - Added `TRADEMARKS.md`: the code is MIT-licensed; the OpenDQV name and logo are covered by the trademark policy.
 
+### Documentation
+
+- README, docs/index.md and llms.txt link the OpenDQV Cloud launch post (https://opendqv.com/blog/launch).
+
 ---
 
 ## [3.0.10] - 2026-11-26

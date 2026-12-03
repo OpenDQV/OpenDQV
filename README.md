@@ -126,6 +126,8 @@ For tool reference, write guardrails, remote mode, and the Marmot composition pa
 
 > **OpenDQV Cloud (managed).** Prefer not to run it yourself? OpenDQV Cloud runs the same contract format as a managed service on AWS, Azure or Google Cloud, in the UK, EU or US. 14-day trial, no card: https://opendqv.com. OpenDQV Core stays open source (MIT) and runs without it.
 
+Background reading: [Hello World! OpenDQV Cloud is here](https://opendqv.com/blog/launch), the OpenDQV Cloud launch post.
+
 ---
 
 ## Your First Validation

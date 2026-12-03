@@ -11,6 +11,8 @@ The pattern: source systems call OpenDQV Core before writing. Bad records are bl
 
 > **OpenDQV Cloud (managed).** Prefer not to run it yourself? OpenDQV Cloud runs the same contract format as a managed service on AWS, Azure or Google Cloud, in the UK, EU or US. 14-day trial, no card: https://opendqv.com. OpenDQV Core stays open source (MIT) and runs without it.
 
+Background reading: [Hello World! OpenDQV Cloud is here](https://opendqv.com/blog/launch), the OpenDQV Cloud launch post.
+
 ## Demos & Walkthroughs
 
 Short visual walkthroughs of OpenDQV Core in action across the integrations it supports. Every demo here is a real, runnable scenario from the repository.
