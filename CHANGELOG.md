@@ -2,7 +2,7 @@
 
 All notable changes to OpenDQV are documented here.
 
-## [Unreleased]
+## [3.0.11] - 2026-12-04
 
 ### Suggested fixes on warnings
 
