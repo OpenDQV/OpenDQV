@@ -105,13 +105,13 @@ rules:
       type: max_length
       max_length: 128
       severity: warning
-      error_message: Title should be under 128 characters.
+      error_message: Title should be 128 characters or fewer.
     - name: department_length
       field: Department
       type: max_length
       max_length: 80
       severity: warning
-      error_message: Department should be under 80 characters.
+      error_message: Department should be 80 characters or fewer.
     - name: account_id_not_empty
       field: AccountId
       type: not_empty

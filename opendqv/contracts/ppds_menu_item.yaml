@@ -196,7 +196,7 @@ rules:
       field: contains_sulphites
       type: not_empty
       severity: error
-      error_message: contains_sulphites must be declared (true or false) — sulphur dioxide / sulphites are a controlled allergen above 10ppm
+      error_message: contains_sulphites must be declared (true or false) — sulphur dioxide and sulphites must be declared above 10 mg/kg or 10 mg/litre
     - name: contains_sulphites_valid
       field: contains_sulphites
       type: lookup
@@ -257,7 +257,7 @@ rules:
         field: contains_sulphites
         value: 'true'
       severity: error
-      error_message: sulphites_ppm is required when contains_sulphites is true — record the concentration in ppm (must be >= 10, the statutory declaration threshold)
+      error_message: sulphites_ppm is required when contains_sulphites is true — record the concentration in ppm (mg/kg or mg/litre, total SO2)
     - name: sulphites_ppm_min
       field: sulphites_ppm
       type: min
@@ -266,7 +266,7 @@ rules:
         field: contains_sulphites
         value: 'true'
       severity: error
-      error_message: sulphites_ppm must be >= 10 when contains_sulphites is true — sulphites only require declaration above the 10ppm statutory threshold
+      error_message: sulphites_ppm must be >= 10 when contains_sulphites is true — the law requires declaration only above 10 mg/kg or 10 mg/litre
     - name: ppds_reviewed_by_required
       field: ppds_compliant_reviewed_by
       type: not_empty

@@ -20,7 +20,7 @@
       "file": "banking_transaction.yaml",
       "name": "banking_transaction",
       "rule_count": 18,
-      "rules_sha256": "5d2c2eec69bcc80324b6f95fbe8e1323c97de8b879f3324be8aa99a804e593f9",
+      "rules_sha256": "4fa60252e9093553fd0166926968182dc246c02144bb25311745c7bb1268c891",
       "strict_schema": true,
       "version": "0.1"
     },
@@ -68,7 +68,7 @@
       "file": "eu_gdpr_dsar_request.yaml",
       "name": "eu_gdpr_dsar_request",
       "rule_count": 31,
-      "rules_sha256": "cc931242fcbe83a1ee26a5b989c749c2118461e623a275367a6d3d160be92721",
+      "rules_sha256": "55b81dc94551ec9f63fe2515ade07ce47a14081def4c8787343a42c2799b17d6",
       "strict_schema": false,
       "version": "0.1"
     },
@@ -76,7 +76,7 @@
       "file": "eu_gdpr_processing_record.yaml",
       "name": "eu_gdpr_processing_record",
       "rule_count": 31,
-      "rules_sha256": "61cd84a7273297d898080f5a5026c7a4b2c40579b7e4a36b9514215f48fc22b0",
+      "rules_sha256": "178b97a683d81a4c440e548d22c36630a3b0ad44092a63766bf6611b382ce415",
       "strict_schema": false,
       "version": "0.1"
     },
@@ -108,7 +108,7 @@
       "file": "gdpr_dsar_request.yaml",
       "name": "gdpr_dsar_request",
       "rule_count": 31,
-      "rules_sha256": "173366b11d052d2aeccec98227770ccc966cba9a44f92199531887b221fc8535",
+      "rules_sha256": "839dceb4b45b7a263be748776eead24e57906d297da4a6d4659ae6405ca16140",
       "strict_schema": false,
       "version": "0.1"
     },
@@ -116,7 +116,7 @@
       "file": "gdpr_processing_record.yaml",
       "name": "gdpr_processing_record",
       "rule_count": 29,
-      "rules_sha256": "8ca3b457236de6b8a3e434f15c5cdb6a53de306116740b82994e59db5537eddf",
+      "rules_sha256": "c20a3423b0f5f4fb8c7b6be13c660873e341a4e6a70dc1a071154e52c051f072",
       "strict_schema": false,
       "version": "0.1"
     },
@@ -132,7 +132,7 @@
       "file": "hr_employee.yaml",
       "name": "hr_employee",
       "rule_count": 21,
-      "rules_sha256": "73f0c497c7e980a6a0719ad1075958b6f7327c16e13de05d1d8a99427da57f4b",
+      "rules_sha256": "79e5459b203413571fea1a585f1f763c64ab6246010f04709e3ae4567aff8983",
       "strict_schema": false,
       "version": "0.1"
     },
@@ -148,7 +148,7 @@
       "file": "logistics_shipment.yaml",
       "name": "logistics_shipment",
       "rule_count": 23,
-      "rules_sha256": "79ef84f68652035b2826dabf40f09a8fc5bcc5fe16bffe057c3e1ee9dad82d2f",
+      "rules_sha256": "d40ac52e3819c396387b613410b998f364903b082f702e4a68f5fb58fbcfdb00",
       "strict_schema": false,
       "version": "0.1"
     },
@@ -156,7 +156,7 @@
       "file": "manufacturing_iot.yaml",
       "name": "manufacturing_iot",
       "rule_count": 22,
-      "rules_sha256": "1393a087c45a59fde1dc24a98e7b2753d5973127840481727dfd338b3cf0c0e7",
+      "rules_sha256": "74b32b0534d66d5e5bacf0b6108086a46687ef1d77f4d529d2c805231f8f82c9",
       "strict_schema": false,
       "version": "0.1"
     },
@@ -164,7 +164,7 @@
       "file": "martyns_law_event.yaml",
       "name": "martyns_law_event",
       "rule_count": 34,
-      "rules_sha256": "5f3a54262075e56b928c0845c648db663dd5b9f48dbcd2a6cff96079fb28d206",
+      "rules_sha256": "bdd660d878c66b0a83b73b5bc6b8fe3eff71fd62e5dc4e3e04b1148e1e5f7f01",
       "strict_schema": false,
       "version": "0.1"
     },
@@ -172,7 +172,7 @@
       "file": "martyns_law_venue.yaml",
       "name": "martyns_law_venue",
       "rule_count": 31,
-      "rules_sha256": "27610c4d469fd0e9bd8eaeed539800eab6571c2dce0473826c03b655e0966be6",
+      "rules_sha256": "9bbd39f6dd1131a8c3e1461bc3c224152f1ab43664fcf5260df34c0e8bd9a702",
       "strict_schema": false,
       "version": "0.1"
     },
@@ -228,7 +228,7 @@
       "file": "ppds_menu_item.yaml",
       "name": "ppds_menu_item",
       "rule_count": 45,
-      "rules_sha256": "7e81908e8c6c02b1988e1c60c97d1d10f1b4def7e898caed59ac601bab6784e3",
+      "rules_sha256": "30b80fea793a6d8896570958615e2d1ef713b5e27df173456558ebc379859131",
       "strict_schema": false,
       "version": "0.1"
     },
@@ -268,7 +268,7 @@
       "file": "salesforce_contact.yaml",
       "name": "salesforce_contact",
       "rule_count": 19,
-      "rules_sha256": "c97ac1bf21a8853a8b5dd8ee32b6bd5e1ecd501b8fcc3740255ebeb9acdc5951",
+      "rules_sha256": "748f4cc35b6903691947c43766aa2a0fb6f3b1b951fcdc47744991d27506512c",
       "strict_schema": false,
       "version": "0.1"
     },
@@ -276,7 +276,7 @@
       "file": "salesforce_lead.yaml",
       "name": "salesforce_lead",
       "rule_count": 16,
-      "rules_sha256": "7bb63e9d4dc447db846d70c3d2dcf446db311b895fd3c458b39ba76cde0906ed",
+      "rules_sha256": "300a9479f770cea690227d2a9b72a14207e5d2afd803399b0512ec8a810841bb",
       "strict_schema": false,
       "version": "0.1"
     },
@@ -329,7 +329,7 @@
       "version": "0.1"
     }
   ],
-  "library_sha256": "861d514b7c8b99024cd2af75b2b1118629fd7a27a9c21c6598ec7e4acbf85eae",
+  "library_sha256": "efa53332cfe9238dc4fd69da6f8bf6b6a00ce1a8bc7df3c3c39fd5802682994d",
   "library_version": "2026.09.29.3",
   "manifest_version": 1,
   "source": {

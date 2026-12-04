@@ -72,13 +72,13 @@ rules:
       type: max_length
       max_length: 128
       severity: warning
-      error_message: Title should be under 128 characters.
+      error_message: Title should be 128 characters or fewer.
     - name: company_length
       field: Company
       type: max_length
       max_length: 255
       severity: error
-      error_message: Company must be under 255 characters (Salesforce limit).
+      error_message: Company must be 255 characters or fewer (Salesforce limit).
     - name: website_format
       field: Website
       type: regex

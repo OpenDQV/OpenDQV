@@ -12,7 +12,7 @@ version: "0.1"
 description: |
     OpenDQV Cloud starter template (v0.1) — your tenant inherits this baseline. First customer edit creates v1.0 in your audit trail; pin by yaml_hash for replay.
 
-    EU GDPR Article 15 — Regulation (EU) 2016/679, Data Subject Access Request (DSAR) record compliance contract. Controllers must respond to DSARs within one calendar month (extendable by two months for complex requests) per Article 12(3). This contract enforces completeness at the point of write: requester identity, receipt date, response deadline, identity verification, outcome recording, and extension justification. The omission failure mode: request received, response deadline missed because key fields were never recorded. Supervisory authority enforcement action. Administrative fines up to EUR 20M or 4% of global annual turnover under Article 83(5) for violations of data subject rights (Articles 12–22).
+    EU GDPR Article 15 — Regulation (EU) 2016/679, Data Subject Access Request (DSAR) record compliance contract. Controllers must respond to DSARs within one month of receipt (extendable by two months for complex requests) per Article 12(3). This contract enforces completeness at the point of write: requester identity, receipt date, response deadline, identity verification, outcome recording, and extension justification. The omission failure mode: request received, response deadline missed because key fields were never recorded. Supervisory authority enforcement action. Administrative fines up to EUR 20M or 4% of global annual turnover under Article 83(5) for violations of data subject rights (Articles 12–22).
 owner: Data Protection Team
 status: active
 asset_id: urn:opendqv:eu_gdpr_dsar_request
@@ -52,7 +52,7 @@ rules:
       field: response_due_date
       type: not_empty
       severity: error
-      error_message: response_due_date is required — record the statutory deadline (30 calendar days from receipt_date) per Article 12(3) EU GDPR
+      error_message: response_due_date is required — record the statutory deadline (one month from receipt of the request) per Article 12(3) EU GDPR
     - name: response_due_date_format
       field: response_due_date
       type: date_format

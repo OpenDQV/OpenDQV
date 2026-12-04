@@ -113,7 +113,7 @@ rules:
       field: staff_training_completed
       type: not_empty
       severity: error
-      error_message: staff_training_completed must be declared (true or false) — the Act imposes no staff-training mandate; this records whether individuals working on the premises have been trained on the s.5 public protection procedures they must follow (good practice, not a statutory requirement)
+      error_message: staff_training_completed must be declared (true or false) — the Act requires no specific training; Home Office statutory guidance asks how staff will be made aware of the public protection procedures and their role in enacting them; this records whether individuals working on the premises have been trained
     - name: staff_training_completed_valid
       field: staff_training_completed
       type: lookup

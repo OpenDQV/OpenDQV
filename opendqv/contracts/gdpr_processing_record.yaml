@@ -62,7 +62,7 @@ rules:
       field: retention_period
       type: not_empty
       severity: error
-      error_message: retention_period is required — Article 30(1)(f) UK GDPR requires the envisaged time limits for erasure of the different categories of data
+      error_message: retention_period is required — Article 30(1)(f) UK GDPR requires, where possible, the envisaged time limits for erasure of the different categories of data
     - name: consent_mechanism_required_if_consent
       field: consent_mechanism
       type: required_if

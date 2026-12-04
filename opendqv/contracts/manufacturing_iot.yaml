@@ -94,20 +94,20 @@ rules:
       severity: error
       error_message: humidity_percent is required
     - name: humidity_range
-      description: Relative humidity is bounded 0-100% by definition. Values outside this range indicate sensor failure or calibration error. Humidity > 85% triggers condensation risk in electronic enclosures per IEC 60068-2-78 and should trigger automated HVAC alerts in the building management system.
+      description: Relative humidity is bounded 0-100% by definition. Values outside this range indicate sensor failure or calibration error.
       field: humidity_percent
       type: range
       min: 0
       max: 100
       severity: error
-      error_message: humidity_percent must be between 0 and 100 — values outside this range indicate sensor failure (humidity > 85% triggers IEC 60068 condensation risk threshold)
+      error_message: humidity_percent must be between 0 and 100 — values outside this range indicate sensor failure
     - name: vibration_anomaly
-      description: Vibration above 50 m/s² (approx. 5g) is above the ISO 10816 severity zone D threshold for most rotating machinery — indicating imminent bearing or structural failure. Immediate maintenance intervention is required. Values above 500 m/s² suggest sensor saturation or mounting failure.
+      description: Values above 500 m/s² usually mean sensor saturation or a mounting fault rather than real vibration. Set your own alarm levels for your machines; vibration severity standards are usually expressed in velocity (mm/s), not acceleration.
       field: vibration_ms2
       type: max
       max: 500
       severity: warning
-      error_message: vibration_ms2 exceeds 500 m/s² — verify sensor mounting and calibration. Values above 50 m/s² indicate ISO 10816 severity zone D (imminent machinery failure)
+      error_message: vibration_ms2 exceeds 500 m/s² — verify sensor mounting and calibration
     - name: oee_percentage_range
       description: OEE (Overall Equipment Effectiveness) is a KPI bounded 0-100%. World-class OEE is considered 85%+. Values above 100% are mathematically impossible and indicate calculation errors in the MES or data entry mistakes. An OEE of 0% with the machine running indicates a reporting failure.
       field: oee_percentage
@@ -138,7 +138,7 @@ rules:
       severity: error
       error_message: 'status must be one of: running, idle, fault, maintenance, offline, startup, shutdown, changeover, cleaning (ISA-95 equipment operational state — ''fault'' must trigger CMMS work order)'
     - name: alert_level_values
-      description: Alert severity classification aligned with IEC 62682 (Management of Alarm Systems for the Process Industries) priority levels. 'critical' requires immediate operator response within 10 minutes. 'emergency' triggers automatic process shutdown in SIL-rated safety systems.
+      description: Alert severity classification. Alarm-management standards such as IEC 62682 ask each site to define its own priority levels and response times; this list is an example to adapt.
       field: alert_level
       type: allowed_values
       allowed_values:
@@ -149,7 +149,7 @@ rules:
         - critical
         - emergency
       severity: warning
-      error_message: 'alert_level must be one of: none, informational, warning, high, critical, emergency (IEC 62682 alarm priority — critical requires response within 10 minutes)'
+      error_message: 'alert_level must be one of: none, informational, warning, high, critical, emergency'
     - name: line_id_required
       field: line_id
       type: not_empty

@@ -74,7 +74,7 @@ rules:
       type: max
       max: 85000
       severity: warning
-      error_message: amount exceeds £85,000 FSCS deposit protection limit — enhanced due diligence may be required under Money Laundering Regulations 2017 (MLR17)
+      error_message: amount exceeds £85,000, an example review threshold — check whether enhanced due diligence applies under your risk-based policy (Money Laundering Regulations 2017, regulation 33)
     - name: currency_required
       field: currency
       type: not_empty
@@ -129,7 +129,7 @@ rules:
       max_length: 18
       optional: true
       severity: error
-      error_message: reference must not exceed 18 characters — Faster Payments Service limit; longer references are silently truncated by receiving banks causing reconciliation failures
+      error_message: reference must not exceed 18 characters — the usual Faster Payments reference length; longer references may be truncated, causing reconciliation failures
     - name: merchant_id_required
       field: merchant_id
       type: required_if
