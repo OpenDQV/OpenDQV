@@ -295,15 +295,13 @@ class TestQuickFix:
         assert isinstance(result, str)
         assert len(result) > 0
 
+    # 3.0.11: advice never quotes contract content, so a type with no advice
+    # of its own gets None (the fallback to the rule's message is gone).
     def test_unknown_rule_type_with_error_message(self):
-        result = quick_fix("custom_rule", "Value must be positive. Additional details here.")
-        assert "positive" in result.lower() or len(result) > 0
+        assert quick_fix("custom_rule", "Value must be positive. Additional details here.") is None
 
     def test_unknown_rule_type_no_error_message(self):
-        result = quick_fix("custom_rule_zzz")
-        assert "custom_rule_zzz" in result
+        assert quick_fix("custom_rule_zzz") is None
 
-    def test_long_error_message_truncated(self):
-        long_msg = "A" * 200
-        result = quick_fix("custom_rule", long_msg)
-        assert len(result) <= 120
+    def test_long_error_message_not_quoted(self):
+        assert quick_fix("geospatial_bounds", "A" * 200) is None

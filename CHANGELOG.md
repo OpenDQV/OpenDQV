@@ -4,6 +4,55 @@ All notable changes to OpenDQV are documented here.
 
 ## [Unreleased]
 
+### Suggested fixes on warnings
+
+A warning flags a value for review; it never rejects the record. On the
+banking starter's large-payment review flag (a warning-severity `max` rule),
+the suggested fix said "Decrease the value to stay within the maximum". On a
+money-laundering review threshold, that reads like advice to split a payment.
+OpenDQV Cloud made this change first; Core now matches it.
+
+- When a rule's effective severity is `warning`, its `suggested_fix` is:
+  "This is a warning, not a rejection. Check the value: if it is wrong,
+  correct it at the source; if it is right, see the rule's message for what to
+  review." This applies on `/validate` and `/validate/batch`, including the
+  `unique` batch post-pass. The exceptions are `regex`, `date_format`,
+  `lookup`, `conditional_lookup`, `allowed_values`, `not_empty`,
+  `not_empty_string`, `checksum` and `required_if`. Their advice is about
+  format or presence, so they keep it at every severity. Any rule type added
+  later gets the sentence on a warning. On a warning, the sentence also
+  replaces the number-coercion hint on a type mismatch.
+- Error-severity advice no longer tells you to raise or lower a value, or to
+  adjust figures until they fit. It now tells you to check the value and
+  correct it at the source. This covers `min`, `max`, `range`, `compare`,
+  `cross_field_range`, `field_sum`, `ratio_check` and `date_diff`.
+  `ratio_check` and `date_diff` had no advice before. `compare` now gives one
+  sentence and no longer names the other field.
+- Advice never quotes contract content. Rule types with no advice of their own
+  (`conditional_lookup`, `geospatial_bounds`) now return no `suggested_fix`
+  (null). Before, they repeated the first sentence of the rule's message.
+- On a warning outside that list, the rule explanation (`explain_error`, REST
+  and MCP) ends with: "This rule is a warning: it flags the value for review
+  and does not, on its own, reject the record."
+
+### Starter library: corrected citations
+
+A legal check of every regulatory citation in the starter messages found some
+out of date or misleading. Examples: the FSCS deposit limit has been £120,000
+since 1 December 2025, and the old banking message tied it to money-laundering
+due diligence. The GDPR deadline is "one month", and UK GDPR now has Article
+12A. Sulphites need declaring only above 10 mg/kg or 10 mg/litre. Some
+standards claims could not be supported.
+
+- Messages and descriptions change in `banking_transaction`,
+  `eu_gdpr_dsar_request`, `eu_gdpr_processing_record`, `gdpr_dsar_request`,
+  `gdpr_processing_record`, `hr_employee`, `logistics_shipment`,
+  `manufacturing_iot`, `martyns_law_event`, `martyns_law_venue`,
+  `ppds_menu_item`, `salesforce_contact` and `salesforce_lead`. No rule name,
+  type, field, severity or threshold changes, so no verdict changes. Every
+  contract stays at version 0.1.
+- These contracts' content hashes and `library_manifest.json` digests change.
+
 ### CLA signing
 
 - Contributor Licence Agreement signatures are now recorded by the CLA

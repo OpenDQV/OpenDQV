@@ -1271,6 +1271,8 @@ async def _tool_explain_error(args: dict) -> list[types.TextContent]:
             type=r["type"],
             field=r["field"],
             error_message=r.get("error_message", ""),
+            # 3.0.11: severity decides the warning sentence in the explanation.
+            severity=r.get("severity") or "error",
             pattern=r.get("pattern"),
             min=r.get("min"),
             max=r.get("max"),

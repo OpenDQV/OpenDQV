@@ -10,6 +10,37 @@ per-rule-type templates. No LLM dependency.
 
 from __future__ import annotations
 
+from typing import Optional
+
+# 3.0.11: a warning flags a value for review; it never rejects the record. On a
+# warning, advice that tells the caller to move a value (e.g. "decrease the
+# value" on an AML review threshold) reads as advice to evade the review, so
+# every rule type gets WARNING_FIX instead of its own advice, except these,
+# whose advice is about format or presence and still holds on a warning.
+# A type added later is outside this set, so it gets WARNING_FIX by default.
+# Mirrors the managed engine; all advice here is generic and never quotes a
+# threshold, pattern or other contract content.
+KEEP_ADVICE_ON_WARNING = frozenset({
+    "regex", "date_format", "lookup", "conditional_lookup", "allowed_values",
+    "not_empty", "not_empty_string", "checksum", "required_if",
+})
+
+WARNING_FIX = (
+    "This is a warning, not a rejection. Check the value: if it is wrong, "
+    "correct it at the source; if it is right, see the rule's message for "
+    "what to review."
+)
+
+WARNING_EXPLANATION = (
+    "This rule is a warning: it flags the value for review and does not, "
+    "on its own, reject the record."
+)
+
+
+def _is_warning(severity) -> bool:
+    """Effective severity is warning. An absent severity means error."""
+    return str(getattr(severity, "value", severity) or "error").lower() == "warning"
+
 
 def explain_rule(rule) -> dict:
     """
@@ -96,6 +127,9 @@ def explain_rule(rule) -> dict:
     # error envelope you already got." Now both are returned: the
     # auto-generated explanation AND the curated message, so consumers
     # can prefer whichever fits their UX.
+    if _is_warning(getattr(rule, "severity", None)) and rt not in KEEP_ADVICE_ON_WARNING:
+        result["explanation"] = f"{result['explanation'].rstrip()} {WARNING_EXPLANATION}"
+
     curated = getattr(rule, "error_message", "") or ""
     if curated and isinstance(curated, str):
         result["curated_message"] = curated
@@ -733,36 +767,37 @@ def _conditional_value(field: str, must_equal) -> dict:
     }
 
 
-def quick_fix(rule_type: str, error_message: str = "", compare_to: str = "") -> str:
-    """Return a concise one-line fix hint for a rule type.
+def quick_fix(
+    rule_type: str,
+    error_message: str = "",
+    compare_to: str = "",
+    severity: str = "error",
+) -> Optional[str]:
+    """Return a concise one-line fix hint for a rule type, or None.
 
     Used to populate suggested_fix on FieldErrorResponse — lets agents
     self-correct without a separate explain_error round trip.
 
-    `compare_to` is consulted only for the `compare` rule type so the
-    fix template can branch between cross-field and cross-time
-    (compare_to in {"today", "now"}) sub-cases.
+    On a warning, every type outside KEEP_ADVICE_ON_WARNING gets WARNING_FIX.
+    No advice pushes a value up or down or adjusts figures to fit, and none
+    quotes contract content, so a type with no advice of its own gets None
+    (3.0.11: the fallback to the rule's message is gone). `error_message`
+    and `compare_to` are accepted for older callers and no longer read.
     """
-    if rule_type == "compare":
-        if compare_to in ("today", "now"):
-            return (
-                "Adjust the date/time so it satisfies the comparison "
-                f"to {compare_to} (e.g. ensure it is in the past, present, or future as required by the error message)."
-            )
-        if compare_to:
-            return (
-                f"Adjust this field's value relative to the '{compare_to}' field "
-                "so the comparison in the error message holds."
-            )
-        return "Adjust the value so it satisfies the comparison in the error message."
+    if _is_warning(severity) and rule_type not in KEEP_ADVICE_ON_WARNING:
+        return WARNING_FIX
     _fixes = {
         "not_empty": "Provide a non-empty value.",
         "not_empty_string": "Provide a non-empty text value (numbers and booleans are not accepted as text).",
         "email": "Use a valid email address, e.g. user@example.com",
         "date_format": "Use ISO 8601 format: YYYY-MM-DD (e.g. 2026-03-24)",
-        "min": "Increase the value to meet the minimum threshold.",
-        "max": "Decrease the value to stay within the maximum.",
-        "range": "Set a value within the allowed numeric range.",
+        "min": "The value is below the minimum this rule allows. Check it and correct it at the source.",
+        "max": "The value is above the maximum this rule allows. Check it and correct it at the source.",
+        "range": "The value is outside the range this rule allows. Check it and correct it at the source.",
+        "compare": (
+            "The values do not satisfy the comparison in the error message. "
+            "Check which is wrong and correct it at the source."
+        ),
         "min_length": "Provide a longer string value.",
         "max_length": "Shorten the string value.",
         "regex": "Check the expected format in the error message and match it exactly.",
@@ -774,21 +809,28 @@ def quick_fix(rule_type: str, error_message: str = "", compare_to: str = "") -> 
         "forbidden_if": "Remove or null out this field given the current state of the record.",
         "checksum": "Check the identifier for transcription errors — the check digit is invalid.",
         "unique": "Remove duplicate values — this field must be unique across all records in the batch.",
-        "cross_field_range": "Set a value that falls between the referenced min and max fields.",
-        "field_sum": "Ensure the fields sum to the required total.",
+        "cross_field_range": (
+            "The value is outside the related field's range. "
+            "Check which value is wrong and correct it at the source."
+        ),
+        "field_sum": (
+            "The values do not add up to the total. "
+            "Check which value is wrong and correct it at the source."
+        ),
+        "ratio_check": (
+            "The values do not meet the expected ratio. "
+            "Check which value is wrong and correct it at the source."
+        ),
+        "date_diff": (
+            "The time between the dates is outside the allowed window. "
+            "Check which date is wrong and correct it at the source."
+        ),
         "min_age": "Use a date of birth far enough in the past to meet the minimum age requirement.",
         "max_age": "Use a date of birth recent enough to meet the maximum age requirement.",
         "conditional_value": "Set this field to the required value given the current record state.",
         "age_match": "Check that the age field matches the date of birth.",
     }
-    hint = _fixes.get(rule_type)
-    if hint:
-        return hint
-    # Fall back to the first sentence of the error_message if available
-    if error_message:
-        sentence = error_message.split(".")[0].split(" — ")[0]
-        return sentence[:120] if len(sentence) > 120 else sentence
-    return f"Review the '{rule_type}' rule constraint in the contract."
+    return _fixes.get(rule_type)
 
 
 def _generic(field: str, rule_type: str, error_message: str) -> dict:

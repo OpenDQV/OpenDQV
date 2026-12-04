@@ -17,7 +17,7 @@ from opendqv.core.node_health import NodeHealthStateMachine
 from opendqv.core.isolation_log import IsolationLog
 from opendqv.core.quality_stats import QualityStats
 from opendqv.core.quality_analytics import QualityAnalytics
-from opendqv.core.explainer import quick_fix
+from opendqv.core.explainer import KEEP_ADVICE_ON_WARNING, WARNING_FIX, _is_warning, quick_fix
 
 _federation_log = FederationLog(config.DB_PATH)
 _node_health = NodeHealthStateMachine(config.DB_PATH)
@@ -296,9 +296,21 @@ def _mask_errors(errors: list, mask_mode: str = None) -> list:
 
 
 def _add_suggested_fixes(errors: list, rules: list) -> list:
-    rule_meta = {r.name: (r.type, getattr(r, "compare_to", "") or "") for r in rules}
+    rule_meta = {
+        r.name: (r.type, getattr(r, "compare_to", "") or "", getattr(r, "severity", None))
+        for r in rules
+    }
     result = []
     for e in errors:
+        rule_type, compare_to, rule_severity = rule_meta.get(e.get("rule", ""), ("", "", None))
+        # 3.0.11: the severity the engine reported is the effective one; the
+        # rule's own is the fallback, and absent means error.
+        severity = e.get("severity") or rule_severity or "error"
+        if rule_type and _is_warning(severity) and rule_type not in KEEP_ADVICE_ON_WARNING:
+            # A warning flags for review; it never rejects, so no advice to
+            # move the value (this also outranks the type-mismatch hint).
+            result.append({**e, "suggested_fix": WARNING_FIX})
+            continue
         # v2.3.23 outside-review follow-on (Sonnet ae22a28117b2d4f7b):
         # OPENDQV_TYPE_MISMATCH errors must NOT inherit the rule's
         # generic min/max suggested_fix ("Increase the value...") —
@@ -315,9 +327,8 @@ def _add_suggested_fixes(errors: list, rules: list) -> list:
                 f"Received {type_name} — coerce to a number before validating."
             )
         else:
-            rule_type, compare_to = rule_meta.get(e.get("rule", ""), ("", ""))
             fix = (
-                quick_fix(rule_type, e.get("message", ""), compare_to=compare_to)
+                quick_fix(rule_type, e.get("message", ""), compare_to=compare_to, severity=severity)
                 if rule_type
                 else None
             )
