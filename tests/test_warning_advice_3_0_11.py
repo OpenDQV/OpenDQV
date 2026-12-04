@@ -149,14 +149,63 @@ def test_augmentation_layer_reads_severity(rule_type, severity):
         assert fix != SENTENCE
 
 
-def test_type_mismatch_on_a_warning_gets_the_sentence():
-    rule = _rule("max", "warning")
-    entry = {"field": "f", "rule": rule.name, "message": "expected a number, got str",
-             "severity": "warning", "error_code": "OPENDQV_TYPE_MISMATCH"}
-    assert _add_suggested_fixes([entry], [rule])[0]["suggested_fix"] == SENTENCE
-    entry["severity"] = "error"
-    error_rule = _rule("max", "error")
-    assert "coerce to a number" in _add_suggested_fixes([entry], [error_rule])[0]["suggested_fix"]
+@pytest.mark.parametrize("severity", SEVERITIES)
+def test_type_mismatch_keeps_send_a_number_at_every_severity(severity):
+    """Not a number is a format problem, not a nudge: the managed engine keeps
+    this advice on warnings too (Mac BT, 2026-12-04)."""
+    rule = _rule("max", severity)
+    entry = {"field": "f", "rule": rule.name,
+             "message": "max rule on field 'f' expected numeric value, got string",
+             "severity": severity or "error", "error_code": "OPENDQV_TYPE_MISMATCH"}
+    assert _add_suggested_fixes([entry], [rule])[0]["suggested_fix"] == (
+        "Send a number: a JSON number, or text holding a plain decimal such as "
+        "42, -1.50 or 2.5e3 (spaces around it are ignored). Received string."
+    )
+
+
+# The managed engine's advice at error severity, word for word (Mac BT,
+# 2026-12-04). Every rule type has advice; only an unknown type gets None.
+CLOUD_TABLE = {
+    "not_empty": "Provide a non-empty value.",
+    "not_empty_string": "Provide a non-empty JSON string (quoted). Send identifiers as strings to preserve canonical form such as leading zeros.",
+    "regex": "Check the expected format in the error message and match it exactly.",
+    "min_length": "Provide a longer string value.",
+    "max_length": "Shorten the value to fit within the allowed length.",
+    "date_format": "Use ISO 8601 format: YYYY-MM-DD (e.g. 2026-03-24).",
+    "lookup": "Value must exactly match an entry in the reference list (case-sensitive).",
+    "conditional_lookup": "Value must exactly match an entry in the reference list (case-sensitive).",
+    "allowed_values": "Value must be one of the allowed values listed in the error message.",
+    "forbidden_values": "Replace the placeholder with the real value — this field must not be any of the forbidden values listed in the error message.",
+    "unique": "Remove duplicate values — this field must be unique across all records in the batch.",
+    "required_if": "Provide a value when the condition described in the error message is met.",
+    "forbidden_if": "Remove or clear the value when the condition described in the error message is met.",
+    "conditional_value": "Set a value matching the condition described in the error message.",
+    "age_match": "Verify the date matches the corresponding age field.",
+    "geospatial_bounds": "Provide coordinates within the allowed geographic bounds.",
+    "checksum": "Recompute the checksum using the documented algorithm.",
+    **ERROR_ADVICE,
+}
+
+
+def test_cloud_table_covers_every_rule_type():
+    assert set(CLOUD_TABLE) == set(RULE_TYPES)
+
+
+@pytest.mark.parametrize("rule_type", sorted(CLOUD_TABLE))
+def test_error_advice_matches_the_managed_engine(rule_type):
+    assert quick_fix(rule_type) == CLOUD_TABLE[rule_type]
+
+
+@pytest.mark.parametrize("severity", SEVERITIES)
+def test_date_format_with_its_own_layout(severity):
+    layout_fix = "Use the date layout this contract declares for the field (the error message names it)."
+    rule = _rule("date_format", severity)  # _PARAMS declares format %Y-%m-%d
+    entry = {"field": "f", "rule": rule.name, "message": "bad date",
+             "severity": severity or "error", "error_code": "X"}
+    assert _add_suggested_fixes([entry], [rule])[0]["suggested_fix"] == layout_fix
+    plain = _rule("date_format", severity)
+    plain.format = None
+    assert _add_suggested_fixes([entry], [plain])[0]["suggested_fix"] == CLOUD_TABLE["date_format"]
 
 
 @pytest.mark.parametrize("severity", SEVERITIES)

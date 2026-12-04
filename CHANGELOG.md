@@ -20,17 +20,23 @@ OpenDQV Cloud made this change first; Core now matches it.
   `lookup`, `conditional_lookup`, `allowed_values`, `not_empty`,
   `not_empty_string`, `checksum` and `required_if`. Their advice is about
   format or presence, so they keep it at every severity. Any rule type added
-  later gets the sentence on a warning. On a warning, the sentence also
-  replaces the number-coercion hint on a type mismatch.
-- Error-severity advice no longer tells you to raise or lower a value, or to
-  adjust figures until they fit. It now tells you to check the value and
-  correct it at the source. This covers `min`, `max`, `range`, `compare`,
-  `cross_field_range`, `field_sum`, `ratio_check` and `date_diff`.
-  `ratio_check` and `date_diff` had no advice before. `compare` now gives one
-  sentence and no longer names the other field.
-- Advice never quotes contract content. Rule types with no advice of their own
-  (`conditional_lookup`, `geospatial_bounds`) now return no `suggested_fix`
-  (null). Before, they repeated the first sentence of the rule's message.
+  later gets the sentence on a warning.
+- A value that is not a number on a numeric rule (`OPENDQV_TYPE_MISMATCH`)
+  keeps its own advice at every severity, warnings included: "Send a number:
+  a JSON number, or text holding a plain decimal such as 42, -1.50 or 2.5e3
+  (spaces around it are ignored). Received <type>."
+- Every rule type's advice now matches OpenDQV Cloud word for word. Advice no
+  longer tells you to raise or lower a value, or to adjust figures until they
+  fit. `min`, `max`, `range`, `compare`, `cross_field_range`, `field_sum`,
+  `ratio_check` and `date_diff` now say to check the value and correct it at
+  the source. `compare` no longer names the other field. `ratio_check`,
+  `date_diff`, `conditional_lookup` and `geospatial_bounds` have advice for
+  the first time. A `date_format` rule that declares its own layout now says:
+  "Use the date layout this contract declares for the field (the error
+  message names it)."
+- Advice never quotes contract content. The fallback that repeated the first
+  sentence of the rule's message is gone; only an unknown rule type returns
+  no `suggested_fix` (null).
 - On a warning outside that list, the rule explanation (`explain_error`, REST
   and MCP) ends with: "This rule is a warning: it flags the value for review
   and does not, on its own, reject the record."
@@ -52,6 +58,9 @@ standards claims could not be supported.
   type, field, severity or threshold changes, so no verdict changes. Every
   contract stays at version 0.1.
 - These contracts' content hashes and `library_manifest.json` digests change.
+- `opendqv/contracts/library_source.json` carries the golden export's
+  provenance: `export_ref` cloud-leads-2026-12-04, `library_version`
+  2026.12.04.1.
 
 ### CLA signing
 

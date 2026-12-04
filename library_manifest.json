@@ -330,11 +330,11 @@
     }
   ],
   "library_sha256": "efa53332cfe9238dc4fd69da6f8bf6b6a00ce1a8bc7df3c3c39fd5802682994d",
-  "library_version": "2026.09.29.3",
+  "library_version": "2026.12.04.1",
   "manifest_version": 1,
   "source": {
-    "export_ref": "library-portable-regex-v01",
-    "exported_at": "2026-09-29T09:00:34Z",
+    "export_ref": "cloud-leads-2026-12-04",
+    "exported_at": "2026-12-04T15:44:47Z",
     "origin": "OpenDQV Cloud starter library (golden copy; this directory is a mirror of it)"
   }
 }

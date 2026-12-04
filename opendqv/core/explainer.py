@@ -767,11 +767,82 @@ def _conditional_value(field: str, must_equal) -> dict:
     }
 
 
+# One fix hint per rule type, word for word the managed engine's table
+# (Mac BT, 2026-12-04). Every rule type has advice; only an unknown type
+# gets None. All of it is generic: none quotes contract content.
+_FIXES = {
+    "not_empty": "Provide a non-empty value.",
+    "not_empty_string": (
+        "Provide a non-empty JSON string (quoted). Send identifiers as strings "
+        "to preserve canonical form such as leading zeros."
+    ),
+    "regex": "Check the expected format in the error message and match it exactly.",
+    "min": "The value is below the minimum this rule allows. Check it and correct it at the source.",
+    "max": "The value is above the maximum this rule allows. Check it and correct it at the source.",
+    "range": "The value is outside the range this rule allows. Check it and correct it at the source.",
+    "min_length": "Provide a longer string value.",
+    "max_length": "Shorten the value to fit within the allowed length.",
+    "date_format": "Use ISO 8601 format: YYYY-MM-DD (e.g. 2026-03-24).",
+    "lookup": "Value must exactly match an entry in the reference list (case-sensitive).",
+    "conditional_lookup": "Value must exactly match an entry in the reference list (case-sensitive).",
+    "allowed_values": "Value must be one of the allowed values listed in the error message.",
+    "forbidden_values": (
+        "Replace the placeholder with the real value — this field must not be "
+        "any of the forbidden values listed in the error message."
+    ),
+    "unique": "Remove duplicate values — this field must be unique across all records in the batch.",
+    "compare": (
+        "The values do not satisfy the comparison in the error message. "
+        "Check which is wrong and correct it at the source."
+    ),
+    "required_if": "Provide a value when the condition described in the error message is met.",
+    "forbidden_if": "Remove or clear the value when the condition described in the error message is met.",
+    "conditional_value": "Set a value matching the condition described in the error message.",
+    "cross_field_range": (
+        "The value is outside the related field's range. "
+        "Check which value is wrong and correct it at the source."
+    ),
+    "field_sum": (
+        "The values do not add up to the total. "
+        "Check which value is wrong and correct it at the source."
+    ),
+    "ratio_check": (
+        "The values do not meet the expected ratio. "
+        "Check which value is wrong and correct it at the source."
+    ),
+    "date_diff": (
+        "The time between the dates is outside the allowed window. "
+        "Check which date is wrong and correct it at the source."
+    ),
+    "age_match": "Verify the date matches the corresponding age field.",
+    "geospatial_bounds": "Provide coordinates within the allowed geographic bounds.",
+    "checksum": "Recompute the checksum using the documented algorithm.",
+}
+
+# A date_format rule that declares its own layout: the ISO hint would be wrong.
+DATE_LAYOUT_FIX = (
+    "Use the date layout this contract declares for the field "
+    "(the error message names it)."
+)
+
+
+def type_mismatch_fix(received: str) -> str:
+    """Advice for OPENDQV_TYPE_MISMATCH at every severity: the value is not a
+    number, which is a format problem, not a nudge. `received` names what
+    was sent (the JSON type, or Core's NaN / beyond-range wording)."""
+    return (
+        "Send a number: a JSON number, or text holding a plain decimal such as "
+        "42, -1.50 or 2.5e3 (spaces around it are ignored). "
+        f"Received {received}."
+    )
+
+
 def quick_fix(
     rule_type: str,
     error_message: str = "",
     compare_to: str = "",
     severity: str = "error",
+    declared_layout: str = "",
 ) -> Optional[str]:
     """Return a concise one-line fix hint for a rule type, or None.
 
@@ -780,57 +851,15 @@ def quick_fix(
 
     On a warning, every type outside KEEP_ADVICE_ON_WARNING gets WARNING_FIX.
     No advice pushes a value up or down or adjusts figures to fit, and none
-    quotes contract content, so a type with no advice of its own gets None
-    (3.0.11: the fallback to the rule's message is gone). `error_message`
-    and `compare_to` are accepted for older callers and no longer read.
+    quotes contract content. Only an unknown rule type gets None (3.0.11: the
+    fallback to the rule's message is gone). `error_message` and `compare_to`
+    are accepted for older callers and no longer read.
     """
     if _is_warning(severity) and rule_type not in KEEP_ADVICE_ON_WARNING:
         return WARNING_FIX
-    _fixes = {
-        "not_empty": "Provide a non-empty value.",
-        "not_empty_string": "Provide a non-empty text value (numbers and booleans are not accepted as text).",
-        "email": "Use a valid email address, e.g. user@example.com",
-        "date_format": "Use ISO 8601 format: YYYY-MM-DD (e.g. 2026-03-24)",
-        "min": "The value is below the minimum this rule allows. Check it and correct it at the source.",
-        "max": "The value is above the maximum this rule allows. Check it and correct it at the source.",
-        "range": "The value is outside the range this rule allows. Check it and correct it at the source.",
-        "compare": (
-            "The values do not satisfy the comparison in the error message. "
-            "Check which is wrong and correct it at the source."
-        ),
-        "min_length": "Provide a longer string value.",
-        "max_length": "Shorten the string value.",
-        "regex": "Check the expected format in the error message and match it exactly.",
-        "enum": "Use one of the allowed values listed in the error message.",
-        "lookup": "Value must exactly match an entry in the reference list (case-sensitive).",
-        "allowed_values": "Use one of the allowed values listed in the error message.",
-        "forbidden_values": "Replace the placeholder with the real value — the listed values are not accepted.",
-        "required_if": "This field is required given the current value of another field — provide a non-empty value.",
-        "forbidden_if": "Remove or null out this field given the current state of the record.",
-        "checksum": "Check the identifier for transcription errors — the check digit is invalid.",
-        "unique": "Remove duplicate values — this field must be unique across all records in the batch.",
-        "cross_field_range": (
-            "The value is outside the related field's range. "
-            "Check which value is wrong and correct it at the source."
-        ),
-        "field_sum": (
-            "The values do not add up to the total. "
-            "Check which value is wrong and correct it at the source."
-        ),
-        "ratio_check": (
-            "The values do not meet the expected ratio. "
-            "Check which value is wrong and correct it at the source."
-        ),
-        "date_diff": (
-            "The time between the dates is outside the allowed window. "
-            "Check which date is wrong and correct it at the source."
-        ),
-        "min_age": "Use a date of birth far enough in the past to meet the minimum age requirement.",
-        "max_age": "Use a date of birth recent enough to meet the maximum age requirement.",
-        "conditional_value": "Set this field to the required value given the current record state.",
-        "age_match": "Check that the age field matches the date of birth.",
-    }
-    return _fixes.get(rule_type)
+    if rule_type == "date_format" and declared_layout:
+        return DATE_LAYOUT_FIX
+    return _FIXES.get(rule_type)
 
 
 def _generic(field: str, rule_type: str, error_message: str) -> dict:

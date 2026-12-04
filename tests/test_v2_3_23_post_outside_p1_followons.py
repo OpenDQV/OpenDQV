@@ -87,7 +87,7 @@ class TestTypeMismatchSuggestedFix:
             f"TYPE_MISMATCH must not surface max-rule's 'Decrease' hint. "
             f"Got: {fix!r}"
         )
-        assert "coerce" in fix.lower() or "numeric" in fix.lower() or "type" in fix.lower(), (
+        assert fix.startswith("Send a number:"), (
             f"TYPE_MISMATCH suggested_fix must be a coercion hint. "
             f"Got: {fix!r}"
         )

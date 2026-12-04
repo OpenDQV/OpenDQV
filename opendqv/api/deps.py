@@ -17,7 +17,7 @@ from opendqv.core.node_health import NodeHealthStateMachine
 from opendqv.core.isolation_log import IsolationLog
 from opendqv.core.quality_stats import QualityStats
 from opendqv.core.quality_analytics import QualityAnalytics
-from opendqv.core.explainer import KEEP_ADVICE_ON_WARNING, WARNING_FIX, _is_warning, quick_fix
+from opendqv.core.explainer import quick_fix, type_mismatch_fix
 
 _federation_log = FederationLog(config.DB_PATH)
 _node_health = NodeHealthStateMachine(config.DB_PATH)
@@ -296,42 +296,32 @@ def _mask_errors(errors: list, mask_mode: str = None) -> list:
 
 
 def _add_suggested_fixes(errors: list, rules: list) -> list:
-    rule_meta = {
-        r.name: (r.type, getattr(r, "compare_to", "") or "", getattr(r, "severity", None))
-        for r in rules
-    }
+    rules_by_name = {r.name: r for r in rules}
     result = []
     for e in errors:
-        rule_type, compare_to, rule_severity = rule_meta.get(e.get("rule", ""), ("", "", None))
-        # 3.0.11: the severity the engine reported is the effective one; the
-        # rule's own is the fallback, and absent means error.
-        severity = e.get("severity") or rule_severity or "error"
-        if rule_type and _is_warning(severity) and rule_type not in KEEP_ADVICE_ON_WARNING:
-            # A warning flags for review; it never rejects, so no advice to
-            # move the value (this also outranks the type-mismatch hint).
-            result.append({**e, "suggested_fix": WARNING_FIX})
-            continue
+        rule = rules_by_name.get(e.get("rule", ""))
         # v2.3.23 outside-review follow-on (Sonnet ae22a28117b2d4f7b):
-        # OPENDQV_TYPE_MISMATCH errors must NOT inherit the rule's
-        # generic min/max suggested_fix ("Increase the value...") —
-        # the engineer needs a coercion hint, not a value-adjustment
-        # hint. Inside-view agent caught this immediately after the
-        # error_code+message swap shipped: code/message correct,
-        # suggested_fix stale. Override here at the augmentation
-        # layer so the validator stays pure.
+        # OPENDQV_TYPE_MISMATCH errors must NOT inherit the rule's own
+        # suggested_fix — the value is not a number, so the engineer needs
+        # a "send a number" hint. 3.0.11: this is a format problem, not a
+        # nudge, so it holds at every severity, warnings included (managed
+        # engine's wording). Override here so the validator stays pure.
         if e.get("error_code") == "OPENDQV_TYPE_MISMATCH":
             msg = e.get("message", "")
-            type_name = msg.split("got ")[-1].strip() if "got " in msg else "unknown type"
-            fix = (
-                f"Check that the value is a numeric type (int or float). "
-                f"Received {type_name} — coerce to a number before validating."
-            )
-        else:
-            fix = (
-                quick_fix(rule_type, e.get("message", ""), compare_to=compare_to, severity=severity)
-                if rule_type
-                else None
-            )
+            received = msg.split("got ")[-1].strip() if "got " in msg else "an unknown type"
+            result.append({**e, "suggested_fix": type_mismatch_fix(received)})
+            continue
+        if rule is None:
+            result.append({**e, "suggested_fix": None})
+            continue
+        # 3.0.11: the severity the engine reported is the effective one; the
+        # rule's own is the fallback, and absent means error.
+        severity = e.get("severity") or getattr(rule, "severity", None) or "error"
+        fix = quick_fix(
+            rule.type,
+            severity=severity,
+            declared_layout=(getattr(rule, "format", "") or "") if rule.type == "date_format" else "",
+        )
         result.append({**e, "suggested_fix": fix})
     return result
 
