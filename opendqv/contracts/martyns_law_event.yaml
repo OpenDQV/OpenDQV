@@ -127,7 +127,7 @@ rules:
       field: staff_briefing_completed
       type: not_empty
       severity: error
-      error_message: staff_briefing_completed must be declared (true or false) — the Act imposes no statutory briefing mandate; this records whether event staff have been briefed on the s.5 public protection procedures they must follow (good practice, not a statutory requirement)
+      error_message: staff_briefing_completed must be declared (true or false) — the Act requires no specific training; Home Office statutory guidance asks how staff will be made aware of the public protection procedures and their role in enacting them; this records whether event staff have been briefed
     - name: staff_briefing_completed_valid
       field: staff_briefing_completed
       type: lookup

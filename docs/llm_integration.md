@@ -457,7 +457,7 @@ Every validation response has the same shape:
       "message": "amount must be > 0",
       "severity": "error",
       "error_code": "OPENDQV_MIN_AMOUNT_MIN",
-      "suggested_fix": "Provide a value of at least 0.",
+      "suggested_fix": "The value is below the minimum this rule allows. Check it and correct it at the source.",
       "counterpart_missing": null
     }
   ],

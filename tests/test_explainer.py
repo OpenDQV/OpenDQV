@@ -8,6 +8,7 @@ import pytest
 
 from opendqv.core.rule_parser import Rule
 from opendqv.core.explainer import explain_rule, quick_fix
+from opendqv.core.rule_parser import RULE_TYPES
 
 
 def _rule(**kwargs) -> Rule:
@@ -283,27 +284,21 @@ class TestExplainRuleAllTypes:
 class TestQuickFix:
     """Cover quick_fix() for all known rule types and fallbacks."""
 
-    @pytest.mark.parametrize("rule_type", [
-        "not_empty", "email", "date_format", "min", "max", "range",
-        "min_length", "max_length", "regex", "enum", "lookup",
-        "allowed_values", "required_if", "forbidden_if", "checksum",
-        "unique", "compare", "cross_field_range", "field_sum",
-        "min_age", "max_age", "conditional_value", "age_match",
-    ])
+    # 3.0.11: every rule type the engine knows has advice. email, enum,
+    # min_age and max_age are not rule types (Rule() refuses them).
+    @pytest.mark.parametrize("rule_type", sorted(RULE_TYPES))
     def test_known_rule_type(self, rule_type):
         result = quick_fix(rule_type)
         assert isinstance(result, str)
         assert len(result) > 0
 
+    # 3.0.11: advice never quotes contract content; only an unknown rule type
+    # gets None (the fallback to the rule's message is gone).
     def test_unknown_rule_type_with_error_message(self):
-        result = quick_fix("custom_rule", "Value must be positive. Additional details here.")
-        assert "positive" in result.lower() or len(result) > 0
+        assert quick_fix("custom_rule", "Value must be positive. Additional details here.") is None
 
     def test_unknown_rule_type_no_error_message(self):
-        result = quick_fix("custom_rule_zzz")
-        assert "custom_rule_zzz" in result
+        assert quick_fix("custom_rule_zzz") is None
 
-    def test_long_error_message_truncated(self):
-        long_msg = "A" * 200
-        result = quick_fix("custom_rule", long_msg)
-        assert len(result) <= 120
+    def test_long_error_message_not_quoted(self):
+        assert quick_fix("custom_rule", "A" * 200) is None

@@ -46,26 +46,19 @@ class TestUptimeIsInteger:
 
 # 3 ──────────────────────────────────────────────────────────────────
 class TestCompareSuggestedFixBranches:
+    # 3.0.11: compare advice is one generic sentence on every branch. It
+    # never quotes the counterpart field (contract content) and never tells
+    # the caller to adjust a value or date to fit.
+    COMPARE_FIX = (
+        "The values do not satisfy the comparison in the error message. "
+        "Check which is wrong and correct it at the source."
+    )
 
-    def test_cross_time_today_uses_temporal_template(self):
-        fix = quick_fix("compare", compare_to="today")
-        assert "today" in fix
-        assert "cross-field" not in fix.lower()
-
-    def test_cross_time_now_uses_temporal_template(self):
-        fix = quick_fix("compare", compare_to="now")
-        assert "now" in fix
-        assert "cross-field" not in fix.lower()
-
-    def test_cross_field_template_names_other_field(self):
-        fix = quick_fix("compare", compare_to="other_field")
-        assert "other_field" in fix
-
-    def test_compare_with_no_compare_to_falls_back_generic(self):
-        fix = quick_fix("compare")
-        assert "comparison" in fix.lower()
-        # Must not mistakenly say cross-field when we don't know
-        assert "cross-field" not in fix
+    @pytest.mark.parametrize("compare_to", ["", "today", "now", "other_field"])
+    def test_compare_fix_is_one_generic_sentence(self, compare_to):
+        fix = quick_fix("compare", compare_to=compare_to)
+        assert fix == self.COMPARE_FIX
+        assert "other_field" not in fix
 
 
 # 4 ──────────────────────────────────────────────────────────────────

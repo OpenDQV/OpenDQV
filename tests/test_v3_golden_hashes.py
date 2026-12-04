@@ -17,9 +17,22 @@ ROOT = Path(__file__).resolve().parent.parent
 FIXTURE = ROOT / "tests" / "fixtures" / "golden_hashes_v2_10_5.json"
 
 CHANGED_SINCE_2_10_5 = {
-    "gdpr_processing_record@0.1": "3.0.3: consent_timestamp error_message (ISO 8601 date or datetime)",
-    "eu_gdpr_processing_record@0.1": "3.0.3: consent_timestamp error_message (ISO 8601 date or datetime)",
+    "gdpr_processing_record@0.1": "3.0.3: consent_timestamp error_message (ISO 8601 date or datetime); 3.0.11: citation",
+    "eu_gdpr_processing_record@0.1": "3.0.3: consent_timestamp error_message (ISO 8601 date or datetime); 3.0.11: citation",
     "technology_event@0.1": "3.0.3: event_timestamp error_message (ISO 8601 date or datetime)",
+    # 3.0.11: corrected regulatory citations (messages and descriptions only;
+    # no rule name, type, field, severity or threshold moved).
+    "banking_transaction@0.1": "3.0.11: citation",
+    "eu_gdpr_dsar_request@0.1": "3.0.11: citation",
+    "gdpr_dsar_request@0.1": "3.0.11: citation",
+    "hr_employee@0.1": "3.0.11: citation",
+    "logistics_shipment@0.1": "3.0.11: citation",
+    "manufacturing_iot@0.1": "3.0.11: citation",
+    "martyns_law_event@0.1": "3.0.11: citation",
+    "martyns_law_venue@0.1": "3.0.11: citation",
+    "ppds_menu_item@0.1": "3.0.11: citation",
+    "salesforce_contact@0.1": "3.0.11: citation",
+    "salesforce_lead@0.1": "3.0.11: citation",
 }
 
 

@@ -92,7 +92,7 @@ Response (blocked — contact is under 18; abridged, the envelope also carries `
   "valid": false,
   "errors": [
     {"field": "Birthdate", "rule": "birthdate_format", "message": "Contact must be 18+ in production.", "severity": "error",
-     "error_code": "OPENDQV_DATE_FORMAT_BIRTHDATE_FORMAT", "suggested_fix": "Use ISO 8601 format: YYYY-MM-DD (e.g. 2026-03-24)", "counterpart_missing": null}
+     "error_code": "OPENDQV_DATE_FORMAT_BIRTHDATE_FORMAT", "suggested_fix": "Use the date layout this contract declares for the field (the error message names it).", "counterpart_missing": null}
   ],
   "warnings": [],
   "contract": "salesforce_contact_prod",

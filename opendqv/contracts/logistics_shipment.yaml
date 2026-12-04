@@ -96,12 +96,12 @@ rules:
       severity: error
       error_message: weight_kg must be >= 0
     - name: weight_kg_anomaly
-      description: Shipments declared at > 50,000 kg (50 tonnes) via courier or standard freight exceed the legal road vehicle payload limit in most jurisdictions. Values above this threshold likely indicate unit errors (grams stored as kg) or data entry mistakes causing incorrect freight cost calculation and customs misdeclaration.
+      description: Shipments declared at > 50,000 kg (50 tonnes) via courier or standard freight are unusual for a single road consignment. Values above this threshold likely indicate unit errors (grams stored as kg) or data entry mistakes causing incorrect freight cost calculation and customs misdeclaration.
       field: weight_kg
       type: max
       max: 50000
       severity: warning
-      error_message: weight_kg exceeds 50,000 kg — verify this is not a unit error (grams stored as kg). Exceeds legal road payload limits in most jurisdictions.
+      error_message: weight_kg exceeds 50,000 kg — verify this is not a unit error (grams stored as kg); a single road consignment this heavy is unusual.
     - name: incoterms_values
       description: ICC Incoterms 2020 — the 11 standard trade terms defining risk and cost transfer between seller and buyer. DAT (Incoterms 2010) was replaced by DPU (Delivered at Place Unloaded) in Incoterms 2020. Incorrect Incoterms cause disputes over insurance liability, customs duty payment responsibility, and cargo risk ownership.
       field: incoterms
