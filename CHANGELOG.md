@@ -33,7 +33,11 @@ OpenDQV Cloud made this change first; Core now matches it.
   `date_diff`, `conditional_lookup` and `geospatial_bounds` have advice for
   the first time. A `date_format` rule that declares its own layout now says:
   "Use the date layout this contract declares for the field (the error
-  message names it)."
+  message names it)." A `regex` rule with a built-in pattern says "Provide a
+  value in the <label> format." (negated: "The value must not be in the
+  <label> format."), where <label> is the built-in's name with `_` and `-` as
+  spaces. A negated custom pattern says the value matches a pattern the rule
+  forbids, without quoting the pattern.
 - Advice never quotes contract content. The fallback that repeated the first
   sentence of the rule's message is gone; only an unknown rule type returns
   no `suggested_fix` (null).

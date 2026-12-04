@@ -321,6 +321,8 @@ def _add_suggested_fixes(errors: list, rules: list) -> list:
             rule.type,
             severity=severity,
             declared_layout=(getattr(rule, "format", "") or "") if rule.type == "date_format" else "",
+            pattern=getattr(rule, "pattern", "") or "",
+            negate=bool(getattr(rule, "negate", False)),
         )
         result.append({**e, "suggested_fix": fix})
     return result

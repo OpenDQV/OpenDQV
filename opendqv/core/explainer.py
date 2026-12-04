@@ -826,6 +826,24 @@ DATE_LAYOUT_FIX = (
 )
 
 
+def _regex_variant_fix(pattern, negate: bool) -> Optional[str]:
+    """The managed engine's regex variants. A built-in pattern is named by its
+    label (the name with `_` and `-` as spaces); a custom pattern is never
+    quoted. A plain custom pattern falls through to the table."""
+    pattern = pattern if isinstance(pattern, str) else ""
+    if pattern.startswith("builtin:"):
+        label = pattern[len("builtin:"):].replace("_", " ").replace("-", " ")
+        if negate:
+            return f"The value must not be in the {label} format."
+        return f"Provide a value in the {label} format."
+    if negate:
+        return (
+            "The value matches a pattern this rule forbids — change it so it no "
+            "longer matches (the error message describes the pattern)."
+        )
+    return None
+
+
 def type_mismatch_fix(received: str) -> str:
     """Advice for OPENDQV_TYPE_MISMATCH at every severity: the value is not a
     number, which is a format problem, not a nudge. `received` names what
@@ -843,6 +861,8 @@ def quick_fix(
     compare_to: str = "",
     severity: str = "error",
     declared_layout: str = "",
+    pattern: str = "",
+    negate: bool = False,
 ) -> Optional[str]:
     """Return a concise one-line fix hint for a rule type, or None.
 
@@ -859,6 +879,10 @@ def quick_fix(
         return WARNING_FIX
     if rule_type == "date_format" and declared_layout:
         return DATE_LAYOUT_FIX
+    if rule_type == "regex":
+        variant = _regex_variant_fix(pattern, negate)
+        if variant:
+            return variant
     return _FIXES.get(rule_type)
 
 

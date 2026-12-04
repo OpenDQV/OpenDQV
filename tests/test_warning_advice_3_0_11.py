@@ -258,3 +258,27 @@ def test_single_path_warning_entry_carries_severity():
     rule.field = "amount"
     out = validate_record({"amount": 11}, [rule])
     assert out["warnings"] and out["warnings"][0]["severity"] == "warning"
+
+
+# Regex variants (Mac BT, 2026-12-04): applied before the table, at every
+# severity (regex is on the keep-list). Never quotes a custom pattern.
+@pytest.mark.parametrize("severity", SEVERITIES)
+@pytest.mark.parametrize("pattern,negate,expected", [
+    ("builtin:semver", False, "Provide a value in the semver format."),
+    ("builtin:cve_id", False, "Provide a value in the cve id format."),
+    ("builtin:iso-date", True, "The value must not be in the iso date format."),
+    ("^SECRET-[0-9]+$", True,
+     "The value matches a pattern this rule forbids — change it so it no longer "
+     "matches (the error message describes the pattern)."),
+    ("^SECRET-[0-9]+$", False,
+     "Check the expected format in the error message and match it exactly."),
+])
+def test_regex_variants(severity, pattern, negate, expected):
+    rule = Rule.model_construct(name="r_regex", type="regex", field="f",
+                                pattern=pattern, negate=negate,
+                                severity=severity or "error", error_message="m")
+    entry = {"field": "f", "rule": "r_regex", "message": "m",
+             "severity": severity or "error", "error_code": "X"}
+    fix = _add_suggested_fixes([entry], [rule])[0]["suggested_fix"]
+    assert fix == expected
+    assert "SECRET" not in fix
