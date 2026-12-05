@@ -1108,7 +1108,25 @@ def cmd_token_generate(args):
     print("Copy the token now — it is not stored in recoverable form.")
 
 
+def _never_crash_on_encoding() -> None:
+    """Replace, rather than crash on, characters the output encoding lacks (3.0.12).
+
+    Help and results contain characters such as "→" and "✓". A Windows console
+    writes them fine, but when output goes to a pipe or a file Python uses the
+    locale code page (cp1252), and ``opendqv --help > out.txt`` died with
+    UnicodeEncodeError. Keep the encoding the reader expects; swap the rest.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(errors="replace")
+            except Exception:
+                pass
+
+
 def main():
+    _never_crash_on_encoding()
     parser = argparse.ArgumentParser(
         prog="opendqv",
         description="OpenDQV Core CLI — Data quality contract management and validation",

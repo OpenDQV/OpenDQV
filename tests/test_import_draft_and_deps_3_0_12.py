@@ -205,3 +205,17 @@ def test_auth_imports_without_passlib():
             "import opendqv.security.auth as a; assert not hasattr(a, 'pwd_context')")
     r = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
+
+
+# ── Found by the new Install check: Windows pipes use cp1252 ─────────────────
+
+def test_cli_help_does_not_crash_on_a_cp1252_pipe():
+    """`opendqv --help > out.txt` on Windows died on "→" (UnicodeEncodeError)."""
+    buf = io.BytesIO()
+    out = io.TextIOWrapper(buf, encoding="cp1252")
+    with patch.object(sys, "stdout", out), patch.object(sys, "argv", ["opendqv", "--help"]):
+        with pytest.raises(SystemExit) as e:
+            cli_module.main()
+    out.flush()
+    assert e.value.code == 0
+    assert b"import-odcs" in buf.getvalue()

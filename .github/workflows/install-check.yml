@@ -61,9 +61,17 @@ jobs:
           python -m venv "$RUNNER_TEMP/base"
           if [ -x "$RUNNER_TEMP/base/bin/python" ]; then PY="$RUNNER_TEMP/base/bin/python"; else PY="$RUNNER_TEMP/base/Scripts/python.exe"; fi
           "$PY" -m pip install --upgrade pip
-          "$PY" -m pip install dist/*.whl
+          WHEEL="$PWD/$(ls dist/*.whl)"
+          "$PY" -m pip install "$WHEEL"
+          # Run from outside the checkout so Python imports the installed
+          # package, never ./opendqv from the working tree.
+          cd "$RUNNER_TEMP"
+          "$PY" -c "import opendqv, pathlib, sys; p = pathlib.Path(opendqv.__file__).resolve(); assert 'site-packages' in p.parts, p"
           export OPENDQV_DB_PATH="$RUNNER_TEMP/base.db"
+          # Redirected on purpose: on Windows a pipe uses cp1252, not the console.
           "$PY" -m opendqv.cli --help > /dev/null
+          opendqv_bin=$(dirname "$PY")/opendqv
+          "$opendqv_bin" --version
           "$PY" -m opendqv.cli validate customer '{"name":"Alice","email":"alice@example.com","age":30}'
           "$PY" -c "import opendqv.main"
 
@@ -72,8 +80,9 @@ jobs:
           python -m venv "$RUNNER_TEMP/extras"
           if [ -x "$RUNNER_TEMP/extras/bin/python" ]; then PY="$RUNNER_TEMP/extras/bin/python"; else PY="$RUNNER_TEMP/extras/Scripts/python.exe"; fi
           "$PY" -m pip install --upgrade pip
-          WHEEL=$(ls dist/*.whl)
+          WHEEL="$PWD/$(ls dist/*.whl)"
           "$PY" -m pip install "${WHEEL}[server,ui,mcp,postgres]"
+          cd "$RUNNER_TEMP"
           "$PY" -c "import opendqv.mcp_server, streamlit, psycopg2"
 
       - name: Install the latest release from PyPI and smoke it
@@ -83,5 +92,6 @@ jobs:
           if [ -x "$RUNNER_TEMP/pypi/bin/python" ]; then PY="$RUNNER_TEMP/pypi/bin/python"; else PY="$RUNNER_TEMP/pypi/Scripts/python.exe"; fi
           "$PY" -m pip install --upgrade pip
           "$PY" -m pip install opendqv
+          cd "$RUNNER_TEMP"
           export OPENDQV_DB_PATH="$RUNNER_TEMP/pypi.db"
           "$PY" -m opendqv.cli validate customer '{"name":"Alice","email":"alice@example.com","age":30}'
