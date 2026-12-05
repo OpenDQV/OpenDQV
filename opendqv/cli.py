@@ -40,7 +40,9 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 import sqlite3
 
-from opendqv.core.contracts import ContractRegistry, _compute_entry_hash
+from opendqv.core.contracts import ContractRegistry, _compute_entry_hash, check_contract_keys
+from opendqv.core.rule_parser import ContractStatus
+from opendqv.core.submission import refuse_if_problems
 from opendqv.core.validator import validate_record, validate_batch, strict_schema_kwargs
 from opendqv.core.code_generator import generate_code
 from opendqv.core.importers.great_expectations import import_gx_suite, gx_suite_to_yaml, export_gx_suite
@@ -64,6 +66,56 @@ def _validate_contract_name(name: str) -> None:
             file=sys.stderr,
         )
         sys.exit(1)
+
+
+def _prepare_import(name: str, yaml_content: str, registry: ContractRegistry) -> str:
+    """Check and stamp an imported contract the way ``POST /import/*`` does (3.0.12).
+
+    Every import lands DRAFT with ``source: import``, after the shared
+    parse-point check and the submission refusals, so the review workflow runs
+    before the contract can be used. An import never replaces a contract that
+    is not a draft (nor one whose name differs only by case): forcing DRAFT
+    alone would let an import silently demote an ACTIVE contract. Exits 1 on
+    refusal, before anything is written.
+    """
+    import yaml as _yaml
+
+    _validate_contract_name(name)
+    doc = _yaml.safe_load(yaml_content)
+    if not isinstance(doc, dict):
+        print(f"Error: Import of '{name}' produced no contract document.", file=sys.stderr)
+        sys.exit(1)
+    try:
+        check_contract_keys(doc)
+        refuse_if_problems(doc)
+    except ValueError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        sys.exit(1)
+    folded = name.casefold()
+    for existing_name in list(registry._contracts.keys()):
+        if existing_name.casefold() != folded:
+            continue
+        existing = registry.get(existing_name)
+        if existing is None:
+            continue
+        if existing_name != name:
+            print(
+                f"Error: Contract name '{name}' differs only by case from the existing contract "
+                f"'{existing_name}' and will not be written by import. Use a distinct name.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+        if existing.status != ContractStatus.DRAFT:
+            print(
+                f"Error: Contract '{name}' already exists with status '{existing.status.value}' "
+                f"and will not be overwritten by import. Use --name to import under a different "
+                f"name, or create a draft version of '{name}' first.",
+                file=sys.stderr,
+            )
+            sys.exit(1)
+    doc["source"] = "import"
+    doc["status"] = "draft"
+    return _yaml.dump(doc, default_flow_style=False, allow_unicode=True, sort_keys=False)
 
 
 def get_registry() -> ContractRegistry:
@@ -297,7 +349,7 @@ def cmd_import_gx(args):
         sys.exit(1)
     stats = result["stats"]
     contract_name = result["contract"]["name"]
-    _validate_contract_name(contract_name)
+    yaml_content = _prepare_import(contract_name, yaml_content, get_registry())
 
     # Write YAML to contracts dir
     CONTRACTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -340,9 +392,10 @@ def cmd_import_dbt(args):
         print(f"Error: Failed to import dbt schema: {e}", file=sys.stderr)
         sys.exit(1)
     contracts_dir = CONTRACTS_DIR
+    registry = get_registry()
+    pairs = [(name, _prepare_import(name, yaml_content, registry)) for name, yaml_content in pairs]
     contracts_dir.mkdir(parents=True, exist_ok=True)
     for name, yaml_content in pairs:
-        _validate_contract_name(name)
         out_path = contracts_dir / f"{name}.yaml"
         out_path.write_text(yaml_content, encoding="utf-8")
         print(f"Saved: {out_path}")
@@ -375,9 +428,10 @@ def cmd_import_soda(args):
         print(f"Error: Failed to import Soda checks: {e}", file=sys.stderr)
         sys.exit(1)
     contracts_dir = CONTRACTS_DIR
+    registry = get_registry()
+    pairs = [(name, _prepare_import(name, yaml_content, registry)) for name, yaml_content in pairs]
     contracts_dir.mkdir(parents=True, exist_ok=True)
     for name, yaml_content in pairs:
-        _validate_contract_name(name)
         out_path = contracts_dir / f"{name}.yaml"
         out_path.write_text(yaml_content, encoding="utf-8")
         print(f"Saved: {out_path}")
@@ -404,6 +458,7 @@ def cmd_import_csv(args):
         print(f"Error: Failed to import CSV rules: {e}", file=sys.stderr)
         sys.exit(1)
     stats = result["stats"]
+    yaml_content = _prepare_import(contract_name, yaml_content, get_registry())
 
     # Write YAML to contracts dir
     CONTRACTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -444,7 +499,7 @@ def cmd_import_odcs(args):
     except Exception as e:
         print(f"Error: Failed to import ODCS contract: {e}", file=sys.stderr)
         sys.exit(1)
-    _validate_contract_name(contract_name)
+    yaml_content = _prepare_import(contract_name, yaml_content, get_registry())
     rule_count = result["rule_count"]
     skipped = result["skipped_checks"]
     notes = result.get("import_notes", [])
@@ -1053,7 +1108,25 @@ def cmd_token_generate(args):
     print("Copy the token now — it is not stored in recoverable form.")
 
 
+def _never_crash_on_encoding() -> None:
+    """Replace, rather than crash on, characters the output encoding lacks (3.0.12).
+
+    Help and results contain characters such as "→" and "✓". A Windows console
+    writes them fine, but when output goes to a pipe or a file Python uses the
+    locale code page (cp1252), and ``opendqv --help > out.txt`` died with
+    UnicodeEncodeError. Keep the encoding the reader expects; swap the rest.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            try:
+                reconfigure(errors="replace")
+            except Exception:
+                pass
+
+
 def main():
+    _never_crash_on_encoding()
     parser = argparse.ArgumentParser(
         prog="opendqv",
         description="OpenDQV Core CLI — Data quality contract management and validation",

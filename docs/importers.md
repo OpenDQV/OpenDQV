@@ -23,8 +23,11 @@ ready for review and activation.
 | OTel | — | `POST /api/v1/import/otel` | OpenTelemetry semantic convention schema |
 | NDC | — | `POST /api/v1/import/ndc` | FDA National Drug Code format rules (pharma) |
 
-All importers produce contracts in **DRAFT** status with `source: "import"`. The draft must
-be reviewed and activated before it can be used for production validation.
+All importers produce contracts in **DRAFT** status with `source: "import"`, through the REST
+endpoints and the `opendqv import-*` commands alike, whatever status the source document
+declares. The draft must be reviewed and activated before it can be used for production
+validation. An import never overwrites a contract that is not a draft (REST answers 409; the CLI
+exits 1), nor one whose name differs only by case.
 
 ---
 
@@ -107,7 +110,7 @@ own `apiVersion` list, so a 3.2.0 reader accepts it.
 | `invalidValues.validValues` (the pre-3.2.0 library twin) | `allowed_values` |
 | `logicalType: map`, `logicalType: vector` | nothing — the property is named in `skipped_checks`; Core validates records field by field and cannot read either |
 | `context`, `synonyms`, `deprecated`, `semanticType` | nothing, silently: documentation and modelling metadata with no record-level meaning. A `deprecated` element never moves contract status |
-| top-level `status` (optional since 3.2.0) | absent → `draft` |
+| top-level `status` (optional since 3.2.0) | read for the mapping below; the saved contract is always `draft` |
 
 **One allowed_values rule per property.** Where a document carries more than one of the
 three enum spellings, the highest-precedence one wins — `enum`, then the CLI shim, then the
@@ -197,7 +200,7 @@ CSV with 8 planted violations fails exactly those 8 fields.
 | ODCS v3.x | OpenDQV |
 |-----------|---------|
 | `name` (else `id`) | contract name (lower-cased, non `[a-z0-9_]` → `_`) |
-| `version`, `status` | `version`; status mapped back (proposed → review, deprecated/retired → archived). The REST import always lands as `draft`. |
+| `version`, `status` | `version`; status mapped back (proposed → review, deprecated/retired → archived) in `import_odcs()`'s result; a saved import (REST or CLI) always lands as `draft`. |
 | `description.purpose` (else `usage`) | `description` |
 | `team.name` / `team.members[0].username` (or the v3.0 member list) | `owner` / `owner_email` |
 | `quality: {type: custom, engine: opendqv, implementation}` | the rule itself — authoritative; native projections on that property are ignored |

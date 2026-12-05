@@ -1,0 +1,97 @@
+name: Install check
+
+# `pip install opendqv` the way a user does, on every OS we support, with
+# dependencies resolved fresh from PyPI (not requirements.txt's pins). CI
+# installs the pinned set on Linux only, so it cannot see an upstream release
+# that drops a platform's wheels: bcrypt 5.1.0 (2026-12-01) shipped macOS
+# wheels for arm64 only and broke the install on Intel Macs while every CI
+# check stayed green. The daily run catches the next one within a day.
+
+on:
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - pyproject.toml
+      - poetry.lock
+      - requirements.txt
+      - .github/workflows/install-check.yml
+
+permissions:
+  contents: read
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+concurrency:
+  group: install-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: Install (${{ matrix.os }}, py${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # macos-15-intel = x86_64; macos-latest = arm64.
+        os: [ubuntu-latest, macos-15-intel, macos-latest, windows-latest]
+        python: ['3.11', '3.13']
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Build the wheel from this checkout
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel --outdir dist
+
+      - name: Install the wheel (base) and smoke it
+        run: |
+          python -m venv "$RUNNER_TEMP/base"
+          if [ -x "$RUNNER_TEMP/base/bin/python" ]; then PY="$RUNNER_TEMP/base/bin/python"; else PY="$RUNNER_TEMP/base/Scripts/python.exe"; fi
+          "$PY" -m pip install --upgrade pip
+          WHEEL=$(ls dist/*.whl)  # relative: Git Bash on Windows will not convert /d/... inside "x.whl[extras]"
+          "$PY" -m pip install "$WHEEL"
+          # Run from outside the checkout so Python imports the installed
+          # package, never ./opendqv from the working tree.
+          cd "$RUNNER_TEMP"
+          "$PY" -c "import opendqv, pathlib, sys; p = pathlib.Path(opendqv.__file__).resolve(); assert 'site-packages' in p.parts, p"
+          export OPENDQV_DB_PATH="$RUNNER_TEMP/base.db"
+          # Redirected on purpose: on Windows a pipe uses cp1252, not the console.
+          "$PY" -m opendqv.cli --help > /dev/null
+          opendqv_bin=$(dirname "$PY")/opendqv
+          "$opendqv_bin" --version
+          "$PY" -m opendqv.cli validate customer '{"name":"Alice","email":"alice@example.com","age":30}'
+          "$PY" -c "import opendqv.main"
+
+      - name: Install the wheel with every extra and smoke it
+        run: |
+          python -m venv "$RUNNER_TEMP/extras"
+          if [ -x "$RUNNER_TEMP/extras/bin/python" ]; then PY="$RUNNER_TEMP/extras/bin/python"; else PY="$RUNNER_TEMP/extras/Scripts/python.exe"; fi
+          "$PY" -m pip install --upgrade pip
+          WHEEL=$(ls dist/*.whl)  # relative: Git Bash on Windows will not convert /d/... inside "x.whl[extras]"
+          "$PY" -m pip install "${WHEEL}[server,ui,mcp,postgres]"
+          cd "$RUNNER_TEMP"
+          "$PY" -c "import opendqv.mcp_server, streamlit, psycopg2"
+
+      - name: Install the latest release from PyPI and smoke it
+        if: github.event_name != 'pull_request'
+        run: |
+          python -m venv "$RUNNER_TEMP/pypi"
+          if [ -x "$RUNNER_TEMP/pypi/bin/python" ]; then PY="$RUNNER_TEMP/pypi/bin/python"; else PY="$RUNNER_TEMP/pypi/Scripts/python.exe"; fi
+          "$PY" -m pip install --upgrade pip
+          "$PY" -m pip install opendqv
+          cd "$RUNNER_TEMP"
+          export OPENDQV_DB_PATH="$RUNNER_TEMP/pypi.db"
+          "$PY" -m opendqv.cli validate customer '{"name":"Alice","email":"alice@example.com","age":30}'
