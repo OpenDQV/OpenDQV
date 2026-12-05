@@ -18,6 +18,11 @@ every extra. It runs on any pull request that touches the dependency files,
 and once a day it also installs the latest PyPI release. CI installs the
 pinned `requirements.txt` on Linux only, so it could not catch this.
 
+Its first run found a Windows bug: when CLI output goes to a pipe or a file,
+Windows uses the cp1252 code page, which has no "→", so `opendqv --help >
+out.txt` crashed with `UnicodeEncodeError`. The CLI now replaces any
+character the output encoding lacks instead of crashing.
+
 ### Every CLI import saves a draft
 
 `docs/importers.md` says every importer produces a DRAFT. The REST
