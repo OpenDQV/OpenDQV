@@ -443,7 +443,7 @@ def _native_rules(field: str, prop: dict, skipped: list[str], notes: list[str]) 
     if values:
         # NB: `0` and `False` are legitimate enumerated values — the emptiness
         # test above is on the list, never on the values themselves.
-        rules.append(_rule(field, "allowed_values", message=f"{field} must be one of the allowed values",
+        rules.append(_rule(field, "allowed_values", message=f"{field} must be one of the valid values",
                            allowed_values=list(values)))
         if source != "enum":
             notes.append(f"{field}.{source} → allowed_values (pre-3.2.0 spelling of a property enum)")

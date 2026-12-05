@@ -2,6 +2,44 @@
 
 All notable changes to OpenDQV are documented here.
 
+## [3.0.12] - Unreleased
+
+### `pip install opendqv` works on Intel Macs again
+
+`bcrypt` 5.1.0 (released 2026-12-01) ships macOS wheels for arm64 only. Core
+declared `passlib[bcrypt]`, which leaves `bcrypt` unbounded, so on an Intel
+Mac pip tried to build `bcrypt` from source, which needs a Rust toolchain, and
+the whole install failed. The `CryptContext` that passlib provided was never
+called, because authentication is JWT PAT based. Core no longer depends on
+`passlib` or `bcrypt`. A new daily **Install check** workflow builds the wheel
+and installs it with dependencies resolved fresh from PyPI on Linux, Intel
+macOS, Apple Silicon macOS and Windows, on Python 3.11 and 3.13, base and with
+every extra. It runs on any pull request that touches the dependency files,
+and once a day it also installs the latest PyPI release. CI installs the
+pinned `requirements.txt` on Linux only, so it could not catch this.
+
+### Every CLI import saves a draft
+
+`docs/importers.md` says every importer produces a DRAFT. The REST
+`/import/*` endpoints did, but the `opendqv import-*` commands wrote the
+importer's output straight to disk. `import-odcs` of a document marked
+`status: active` saved an ACTIVE contract, and `import-csv` saved ACTIVE on
+every import, so the contract validated with no review. All five commands
+(`import-gx`, `import-dbt`, `import-soda`, `import-csv`, `import-odcs`) now
+save the way REST does: `status: draft` and `source: import`, after the
+shared contract-key check and the submission refusals. An import also never
+overwrites a contract that is not a draft, nor one whose name differs only
+by case; the command exits 1 and writes nothing. Without that refusal, a
+forced draft would let an import silently demote an ACTIVE contract.
+`import-dbt` and `import-soda` check every contract before writing any.
+`import_odcs()` itself still reports the status the document declares.
+
+### ODCS import message matches OpenDQV Cloud
+
+An imported `allowed_values` rule now says "<field> must be one of the valid
+values" (was "allowed values"), as OpenDQV Cloud does. Verdicts are
+unchanged.
+
 ## [3.0.11] - 2026-12-04
 
 ### Suggested fixes on warnings
