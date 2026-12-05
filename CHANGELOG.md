@@ -2,7 +2,7 @@
 
 All notable changes to OpenDQV are documented here.
 
-## [3.0.12] - Unreleased
+## [3.0.12] - 2026-12-05
 
 ### `pip install opendqv` works on Intel Macs again
 
