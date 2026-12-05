@@ -88,7 +88,7 @@ jobs:
         run: |
           python -c "
           import fastapi, uvicorn, pydantic, yaml, pandas, duckdb
-          import jwt, passlib, httpx, requests, strawberry
+          import jwt, httpx, requests, strawberry
           print('requirements.txt: all core imports OK')
           "
 

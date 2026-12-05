@@ -46,17 +46,9 @@ Roles are embedded in the JWT payload at token creation time. Elevation requires
 
 ## Known limitations
 
-### `passlib` — unmaintained; `crypt` deprecation and `bcrypt` 5.x incompatibility
+### `passlib` — removed in 3.0.12
 
-**Severity:** None (warning only, no functional impact)
-
-OpenDQV Core declares `passlib[bcrypt]` and constructs a `CryptContext(schemes=["bcrypt"])` in `opendqv/security/auth.py`. Passlib 1.7.4 (the latest release) tries to import Python's built-in `crypt` module at load time; Python deprecated `crypt` in 3.11 and removed it in 3.13. Separately, passlib's bcrypt backend self-test breaks against `bcrypt` ≥ 5.0 (`ValueError: password cannot be longer than 72 bytes`) on the first `hash()` call.
-
-**Impact:** None in practice. A `DeprecationWarning` may appear in test output on Python 3.11/3.12. On Python 3.13 the `crypt` import is trapped and the module loads normally — the project is verified on 3.13 (Linux and Windows) and Python 3.11+ is supported for production. Authentication is JWT PAT based; `pwd_context.hash()` is never called on any request path, so the bcrypt 5.x self-test failure is never reached.
-
-**Root cause:** Passlib has been effectively unmaintained since 2020 and the fix has not been released. This is a known community issue.
-
-**Mitigation:** Core's `CryptContext` is configured with `schemes=["bcrypt"]` only and is not exercised at runtime. The warning is cosmetic. Removing the `passlib` dependency (or migrating to `bcrypt` directly) is planned for a future release.
+Earlier releases declared `passlib[bcrypt]` and built a `CryptContext` that nothing ever called (authentication is JWT PAT based). Passlib is unmaintained, and its open `bcrypt` dependency broke `pip install opendqv` on Intel Macs once `bcrypt` 5.1.0 shipped macOS wheels for arm64 only. Core 3.0.12 drops both packages; no behaviour depends on them.
 
 ---
 
@@ -145,7 +137,7 @@ This is a conscious production-readiness decision. Packages with large transitiv
 | `pyyaml` | YAML parsing | Used via `safe_load()` only throughout the codebase — arbitrary code execution via YAML tags is not possible |
 | `pandas` | Batch record processing | Large transitive tree (numpy, etc.); well-audited; no network calls at import |
 | `duckdb` | In-process SQL engine for batch validation | Self-contained binary; no external connections |
-| `PyJWT`, `cryptography`, `passlib[bcrypt]` | Authentication and token signing | Mature, narrow-scope crypto libraries |
+| `PyJWT`, `cryptography` | Authentication and token signing | Mature, narrow-scope crypto libraries |
 | `urllib3`, `httpx`, `requests` | HTTP clients for webhook delivery and SDK | Standard libraries; no background threads or startup callbacks |
 | `slowapi`, `prometheus-client` | Rate limiting and metrics | Narrow-scope; no outbound connections |
 | `strawberry-graphql` | GraphQL schema layer | Version-pinned tightly in `pyproject.toml` |

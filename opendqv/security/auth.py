@@ -11,7 +11,6 @@ from contextlib import contextmanager
 from fastapi import HTTPException, Header
 import jwt
 from jwt.exceptions import InvalidTokenError
-from passlib.context import CryptContext
 
 import opendqv.config as config
 
@@ -23,8 +22,6 @@ ALGORITHM = config.ALGORITHM
 SECRET_KEY = config.SECRET_KEY
 TOKEN_EXPIRY_DAYS = config.TOKEN_EXPIRY_DAYS
 DB_PATH = config.DB_PATH
-
-pwd_context = CryptContext(schemes=["bcrypt"])
 
 
 @contextmanager
