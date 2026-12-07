@@ -325,7 +325,7 @@ regulatory context, or browse [opendqv/contracts/](opendqv/contracts/) directly.
 A self-hosted figure: OpenDQV Core on one EC2 c6i.large (2 vCPU), 2 workers, the `customer` contract (12 rules), mixed 50/50 valid/invalid single-record requests, measured April 2026:
 **~482 req/s, p99 ~182 ms.** It scales with the hardware you give it: set `WEB_CONCURRENCY` to the number of vCPUs, and add instances behind a load balancer (validation is stateless). A `/validate/batch` request checks many records per call.
 
-OpenDQV Cloud runs the same contracts on a managed engine: the engine answers in under a millisecond; your network round-trip adds to that.
+OpenDQV Cloud runs the same contracts on a managed engine: the engine answers in under a millisecond; your network round-trip adds to that. The first request after an idle period typically takes under 30 seconds while the engine starts; subsequent requests are answered immediately.
 
 See [docs/benchmark_throughput.md](docs/benchmark_throughput.md) for full platform comparison,
 methodology, and monthly volume extrapolation.

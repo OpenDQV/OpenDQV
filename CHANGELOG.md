@@ -4,14 +4,15 @@ All notable changes to OpenDQV are documented here.
 
 ## [Unreleased]
 
-### README: observation mode, pipelines and benchmark context
+### README and llms.txt: observation mode, pipelines and benchmark context
 
-Documentation only; no change to the engine or the bundled contracts.
+Documentation only; no change to the engine or the bundled contracts. `llms.txt` (read by AI assistants) carries the same points.
 
 - Observation mode (`observe_only`, since 1.8.8) is now described near the top.
 - A new "Pipelines and bulk loads" section shows `POST /api/v1/validate/batch` used to gate a batch before it lands (land the passes, quarantine the failures with their rule and reason) and `opendqv validate-file --output-failures`. The comparison table no longer implies Core is only for source-system integration points.
-- The throughput figure is stated as self-hosted (one c6i.large, 2 workers), with how it scales and OpenDQV Cloud's managed-engine latency alongside.
+- The throughput figure is stated as self-hosted (one c6i.large, 2 workers), with how it scales and OpenDQV Cloud's managed-engine latency and idle cold start alongside.
 - The OpenDQV Cloud section lists what the managed option adds, and notes that OpenDQV Cloud always requires authentication. The `AUTH_MODE=open` warning is unchanged.
+- `llms.txt` corrections: it listed 24 rule types (the engine has 25; `forbidden_values` was missing), and it said an error-severity failure "returns 422" — `/validate` answers `200` with `valid: false`. `tests/test_llms_txt_facts.py` now pins both, and keeps the OpenDQV Cloud sentences identical in README and llms.txt.
 
 ## [3.0.12] - 2026-12-05
 

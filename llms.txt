@@ -22,6 +22,8 @@ One API. Every caller. No SDK needed in every system. Contracts are YAML updated
 - Before any API write
 - In Kafka consumers, before committing the offset — bad records route to a dead-letter topic
 - In Airflow / Prefect / Dagster, as a pre-load task gate
+- In pipelines and bulk loads (an Airflow task, a Spark step, a loader): check each batch before it lands, land the passes, quarantine the failures with their rule and reason — no change to the source system
+- Before you are ready to block: run in observation mode first (see below)
 - In AI agent pipelines, to prevent bad LLM-generated data from corrupting systems of record
 - When you need field-level audit evidence (contract hash in every response)
 - In scripts and ETL jobs that have no API server — use `LocalValidator` (no Docker, no network, pure Python)
@@ -72,6 +74,26 @@ curl http://localhost:8000/api/v1/contracts/customer/explain/email/valid_email
 # → {"explanation": "...", "valid_examples": [...], "invalid_examples": [...]}
 ```
 
+## Observation mode (validate without blocking)
+
+Add `"observe_only": true` to a `/validate` or `/validate/batch` request (or `--observe-only` on `opendqv validate-file`). Every rule still runs. Nothing is refused: the caller lets every record through. The response keeps `valid: false` for a failing record and adds `mode: "observation_only"` and `would_have_failed: true`, and each would-be failure is counted against its rule. When the counts are clean, drop the flag and enforce. This answers "what if the rules are wrong?" and "what if we can't block yet?". Since v1.8.8. Guide: `docs/observation_mode.md`.
+
+## Pipelines and bulk loads
+
+`POST /api/v1/validate/batch` gates a batch before it lands. Results are keyed by `index` (the record's position in the request); land the `valid: true` records and quarantine the rest with their `errors` (each carries `rule` and `message`). `summary.rule_failure_counts` gives per-rule counts. A request takes up to 10,000 records by default (`OPENDQV_MAX_BATCH_ROWS`), so chunk large loads. Without a server: `opendqv validate-file <contract> data.csv --output-failures rejected.csv`. Guides: `docs/orchestrator_integration.md`, `docs/spark_integration.md`, `docs/databricks_integration.md`, `docs/snowflake_integration.md`, `docs/kafka_integration.md`.
+
+## Performance
+
+A self-hosted figure: OpenDQV Core on one EC2 c6i.large (2 vCPU), 2 workers, the `customer` contract (12 rules), mixed 50/50 valid/invalid single-record requests, measured April 2026: ~482 req/s, p99 ~182 ms. It scales with the hardware you give it: set `WEB_CONCURRENCY` to the number of vCPUs, and add instances behind a load balancer (validation is stateless). A `/validate/batch` request checks many records per call. Details: `docs/benchmark_throughput.md`.
+
+OpenDQV Cloud runs the same contracts on a managed engine: the engine answers in under a millisecond; your network round-trip adds to that. The first request after an idle period typically takes under 30 seconds while the engine starts; subsequent requests are answered immediately.
+
+## Authentication
+
+`AUTH_MODE=open` (the default) has **no authentication**. Set `AUTH_MODE=token` and a strong `SECRET_KEY` in `.env` before any non-local deployment. See SECURITY.md.
+
+OpenDQV Cloud always requires authentication.
+
 ## MCP server (for AI agents — Claude Desktop, Cursor, any MCP client)
 
 An MCP server is available. It gives agents native access to all OpenDQV Core tools without writing HTTP code.
@@ -120,7 +142,7 @@ MCP responses add `governance_tip` (always) and `draft_notice` (only for DRAFT c
 
 ## Rule types
 
-The 24 types in the engine's dispatch table: `age_match`, `allowed_values`, `checksum`, `compare`, `conditional_lookup`, `conditional_value`, `cross_field_range`, `date_diff`, `date_format`, `field_sum`, `forbidden_if`, `geospatial_bounds`, `lookup`, `max`, `max_length`, `min`, `min_length`, `not_empty`, `not_empty_string`, `range`, `ratio_check`, `regex`, `required_if`, `unique`. `min_age` / `max_age` are keys on a `date_format` rule, not types; `unique` is batch-only.
+The 25 types in the engine's dispatch table: `age_match`, `allowed_values`, `checksum`, `compare`, `conditional_lookup`, `conditional_value`, `cross_field_range`, `date_diff`, `date_format`, `field_sum`, `forbidden_if`, `forbidden_values`, `geospatial_bounds`, `lookup`, `max`, `max_length`, `min`, `min_length`, `not_empty`, `not_empty_string`, `range`, `ratio_check`, `regex`, `required_if`, `unique`. `min_age` / `max_age` are keys on a `date_format` rule, not types; `unique` is batch-only.
 
 ## Ecosystem position
 
@@ -165,7 +187,7 @@ OpenDQV Core is the **write-time** layer. It blocks records before they enter an
 - `asset_id` — optional field linking a contract to a catalog asset (DataHub URN, Atlan qualifiedName, Collibra `community/domain/name`, dbt model ref, Kafka topic). Free-form; use your catalog's native format.
 - `contract_hash` — SHA-256 of the exact ruleset used. Echo it alongside records for point-in-time audit. Use it to skip catalog syncs when a contract has not changed.
 - `trace_id` — pass via `X-Trace-Id` header or query param; echoed in response headers and trace log. Use your orchestrator run ID, Kafka offset, or request ID for end-to-end correlation.
-- `severity: error` — blocks the write (returns 422). `severity: warning` — passes but appears in `warnings` array.
+- `severity: error` — the record comes back `valid: false` and the caller refuses the write. The HTTP status is still `200`; `/validate` never answers 422 for a failing record. `severity: warning` — passes but appears in `warnings` array.
 - `status` — `draft` (testable, not production), `review` (pending approval), `active` (production-ready), `archived` (retired). ACTIVE and REVIEW contracts are immutable.
 
 ## Contract authoring (YAML)
@@ -200,6 +222,13 @@ rules:
 This file describes OpenDQV Core only.
 
 > **OpenDQV Cloud (managed).** Prefer not to run it yourself? OpenDQV Cloud runs the same contract format as a managed service on AWS, Azure or Google Cloud, in the UK, EU or US. 14-day trial, no card: https://opendqv.com. OpenDQV Core stays open source (MIT) and runs without it.
+
+What the managed option adds:
+
+- Authentication always on.
+- Managed engine releases: no versions to pin or upgrade.
+- UK, EU and US regions on three clouds.
+- A tamper-evident audit trail run for you, in the region you choose. (Core keeps a hash-chained audit trail too; you run it.)
 
 Background reading: Hello World! OpenDQV Cloud is here, the OpenDQV Cloud launch post: https://opendqv.com/blog/launch
 
