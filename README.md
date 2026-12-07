@@ -23,6 +23,10 @@
 
 **OpenDQV Core is an open-source, self-hosted write-time data validation service.** Source systems call it before writing data. Every answer is an HTTP `200`: a bad record comes back `valid: false` with per-field errors and the caller refuses the write; a good record comes back `valid: true` and the write goes ahead. No payload is stored.
 
+**Not ready to block yet? Start in observation mode.** Add `"observe_only": true` to a `/validate` or `/validate/batch` request (or `--observe-only` on `opendqv validate-file`). Every rule still runs. Nothing is refused: your caller lets every record through, the response marks the ones that would have failed (`would_have_failed: true`), and each would-be failure is counted against its rule. When the counts are clean, drop the flag and enforce. This is the answer to "what if the rules are wrong?" and "what if we can't block yet?". See [docs/observation_mode.md](docs/observation_mode.md).
+
+**Pipelines and bulk loads, not just APIs.** Check each batch in the pipeline before it lands — an Airflow task, a Spark step, a loader. Land the records that pass, and quarantine the failures with the rule and reason for each. No change to the source system is needed. See [Pipelines and bulk loads](#pipelines-and-bulk-loads).
+
 Prefer a managed service? See [OpenDQV Cloud (managed)](#opendqv-cloud-managed).
 
 ![OpenDQV Core demo — define a contract, send a bad record (rejected with per-field errors), fix it (accepted)](docs/demo_wizard.gif)
@@ -120,11 +124,20 @@ For tool reference, write guardrails, remote mode, and the Marmot composition pa
 
 > ⚠️ `AUTH_MODE=open` (the default) has **no authentication**. Set `AUTH_MODE=token` and a strong `SECRET_KEY` in `.env` before any non-local deployment. See [SECURITY.md](SECURITY.md).
 
+OpenDQV Cloud always requires authentication.
+
 ---
 
 ## OpenDQV Cloud (managed)
 
 > **OpenDQV Cloud (managed).** Prefer not to run it yourself? OpenDQV Cloud runs the same contract format as a managed service on AWS, Azure or Google Cloud, in the UK, EU or US. 14-day trial, no card: https://opendqv.com. OpenDQV Core stays open source (MIT) and runs without it.
+
+What the managed option adds:
+
+- Authentication always on.
+- Managed engine releases: no versions to pin or upgrade.
+- UK, EU and US regions on three clouds.
+- A tamper-evident audit trail run for you, in the region you choose. (Core keeps a hash-chained audit trail too; you run it.)
 
 Background reading: [Hello World! OpenDQV Cloud is here](https://opendqv.com/blog/launch), the OpenDQV Cloud launch post.
 
@@ -205,6 +218,38 @@ The `customer` contract ships pre-seeded if you want to skip step 1. The [quicks
 
 ---
 
+## Pipelines and bulk loads
+
+The same contract gates a pipeline. Check each batch before it lands — an Airflow task, a Spark step, a loader — then land the records that pass and quarantine the failures with the rule and reason for each. The source system does not change.
+
+```bash
+curl -s -X POST http://localhost:8000/api/v1/validate/batch \
+  -H "Content-Type: application/json" \
+  -d '{"contract": "order", "records": [
+        {"email": "alice@example.com", "amount": 49.99, "status": "pending"},
+        {"email": "not-an-email",      "amount": -5,    "status": "unknown"}]}'
+```
+
+```json
+{
+  "summary": {"total": 2, "passed": 1, "failed": 1, "error_count": 3, "warning_count": 0,
+              "rule_failure_counts": {"valid_email": 1, "amount_positive": 1, "status_valid": 1}},
+  "results": [
+    {"index": 0, "valid": true,  "errors": [], "warnings": []},
+    {"index": 1, "valid": false, "errors": [
+      {"field": "email", "rule": "valid_email", "message": "Invalid email format", "severity": "error"},
+      ...
+    ], "warnings": []}
+  ]
+}
+```
+
+(Abridged.) Results are keyed by `index`, the record's position in the request. Land the `valid: true` records; quarantine the rest with their `errors`. A request takes up to 10,000 records by default (`OPENDQV_MAX_BATCH_ROWS`), so chunk large loads. Add `"observe_only": true` to measure a feed before you start quarantining. Without a server, `opendqv validate-file order data.csv --output-failures rejected.csv` does the same for a file.
+
+Guides: [Airflow, Prefect and Dagster](docs/orchestrator_integration.md) · [Spark](docs/spark_integration.md) · [Databricks](docs/databricks_integration.md) · [Snowflake](docs/snowflake_integration.md) · [Kafka](docs/kafka_integration.md)
+
+---
+
 ## Rules
 
 | Type | What it checks |
@@ -253,7 +298,7 @@ OpenDQV Core owns layer one. Your catalog handles layer two, your pipeline tools
 | | Great Expectations / Soda / dbt | OpenDQV Core |
 |---|---|---|
 | **When** | After data lands (in warehouse/lake) | Before data is written (at the door) |
-| **Where** | Data pipelines, batch jobs | Source system integration points |
+| **Where** | Data pipelines, batch jobs | Source system integration points, and as a gate in a pipeline before data lands |
 | **Model** | Scan data at rest | Validate data in flight |
 | **Latency** | Minutes to hours (batch) | Milliseconds (API call) |
 | **Who calls it** | Data engineers | Data engineers, developers, CRM admins |
@@ -277,8 +322,10 @@ regulatory context, or browse [opendqv/contracts/](opendqv/contracts/) directly.
 
 ## Performance
 
-EC2 c6i.large, 2 workers, 12-rule contract, mixed 50/50 workload:
-**~482 req/s, p99 ~182 ms.** Sizing rule: `WEB_CONCURRENCY = number of vCPUs`.
+A self-hosted figure: OpenDQV Core on one EC2 c6i.large (2 vCPU), 2 workers, the `customer` contract (12 rules), mixed 50/50 valid/invalid single-record requests, measured April 2026:
+**~482 req/s, p99 ~182 ms.** It scales with the hardware you give it: set `WEB_CONCURRENCY` to the number of vCPUs, and add instances behind a load balancer (validation is stateless). A `/validate/batch` request checks many records per call.
+
+OpenDQV Cloud runs the same contracts on a managed engine: the engine answers in under a millisecond; your network round-trip adds to that. The first request after an idle period typically takes under 30 seconds while the engine starts; subsequent requests are answered immediately.
 
 See [docs/benchmark_throughput.md](docs/benchmark_throughput.md) for full platform comparison,
 methodology, and monthly volume extrapolation.
