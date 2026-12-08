@@ -239,7 +239,7 @@ rules:
         field: contains_gluten
         value: 'false'
       severity: error
-      error_message: gluten_cereal_types must be blank when contains_gluten is false — if the item contains wheat, rye, barley or oats, set contains_gluten to true
+      error_message: gluten_cereal_types must be blank when contains_gluten is false — clear it, or set contains_gluten to true if the item contains gluten
     - name: tree_nut_types_required_if_tree_nuts
       field: tree_nut_types
       type: required_if
@@ -265,7 +265,7 @@ rules:
         field: contains_tree_nuts
         value: 'false'
       severity: error
-      error_message: tree_nut_types must be blank when contains_tree_nuts is false — if the item contains a tree nut, set contains_tree_nuts to true
+      error_message: tree_nut_types must be blank when contains_tree_nuts is false — clear it, or set contains_tree_nuts to true if the item contains a tree nut
     - name: sulphites_ppm_required_if_sulphites
       field: sulphites_ppm
       type: required_if

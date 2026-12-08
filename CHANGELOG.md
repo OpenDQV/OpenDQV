@@ -6,7 +6,7 @@ All notable changes to OpenDQV are documented here.
 
 ### `ppds_menu_item`: an allergen list on an item declared free of that allergen is refused
 
-Mirrors the OpenDQV Cloud golden library (export `cloud-leads-2026-12-08`, library version 2026.12.08.1). Before this, a menu item with `contains_gluten: false` and `gluten_cereal_types: wheat` passed the Natasha's Law starter. Two error rules are added, so the contract has 47 rules:
+Mirrors the OpenDQV Cloud golden library (export `cloud-leads-2026-12-08`, library version 2026.12.08). Before this, a menu item with `contains_gluten: false` and `gluten_cereal_types: wheat` passed the Natasha's Law starter. Two error rules are added, so the contract has 47 rules:
 
 - `gluten_cereal_types_forbidden_if_no_gluten`: `gluten_cereal_types` must be blank when `contains_gluten` is false.
 - `tree_nut_types_forbidden_if_no_tree_nuts`: `tree_nut_types` must be blank when `contains_tree_nuts` is false.

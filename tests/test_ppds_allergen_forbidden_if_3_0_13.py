@@ -67,6 +67,13 @@ def test_rule_count_matches_cloud(contract):
     by_name = {r.name: r for r in contract.rules}
     assert by_name[GLUTEN].type == by_name[NUTS].type == "forbidden_if"
     assert not any(r.type == "forbidden_if" and r.field == "sulphites_ppm" for r in contract.rules)
+    # Cloud's wording, byte for byte: the remedy is to clear the list or declare the allergen.
+    assert by_name[GLUTEN].error_message == (
+        "gluten_cereal_types must be blank when contains_gluten is false — "
+        "clear it, or set contains_gluten to true if the item contains gluten")
+    assert by_name[NUTS].error_message == (
+        "tree_nut_types must be blank when contains_tree_nuts is false — "
+        "clear it, or set contains_tree_nuts to true if the item contains a tree nut")
 
 
 @pytest.mark.parametrize("i", range(len(CASES)), ids=[c[0] for c in CASES])
