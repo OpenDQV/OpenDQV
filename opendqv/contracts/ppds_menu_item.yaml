@@ -232,6 +232,14 @@ rules:
         value: 'true'
       severity: error
       error_message: 'gluten_cereal_types must only contain: wheat, rye, barley, oats, spelt, kamut'
+    - name: gluten_cereal_types_forbidden_if_no_gluten
+      field: gluten_cereal_types
+      type: forbidden_if
+      forbidden_if:
+        field: contains_gluten
+        value: 'false'
+      severity: error
+      error_message: gluten_cereal_types must be blank when contains_gluten is false — clear it, or set contains_gluten to true if the item contains gluten
     - name: tree_nut_types_required_if_tree_nuts
       field: tree_nut_types
       type: required_if
@@ -250,6 +258,14 @@ rules:
         value: 'true'
       severity: error
       error_message: tree_nut_types must only contain recognised tree nut types
+    - name: tree_nut_types_forbidden_if_no_tree_nuts
+      field: tree_nut_types
+      type: forbidden_if
+      forbidden_if:
+        field: contains_tree_nuts
+        value: 'false'
+      severity: error
+      error_message: tree_nut_types must be blank when contains_tree_nuts is false — clear it, or set contains_tree_nuts to true if the item contains a tree nut
     - name: sulphites_ppm_required_if_sulphites
       field: sulphites_ppm
       type: required_if

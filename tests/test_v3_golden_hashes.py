@@ -30,7 +30,7 @@ CHANGED_SINCE_2_10_5 = {
     "manufacturing_iot@0.1": "3.0.11: citation",
     "martyns_law_event@0.1": "3.0.11: citation",
     "martyns_law_venue@0.1": "3.0.11: citation",
-    "ppds_menu_item@0.1": "3.0.11: citation",
+    "ppds_menu_item@0.1": "3.0.11: citation; 3.0.13: forbidden_if on gluten_cereal_types and tree_nut_types",
     "salesforce_contact@0.1": "3.0.11: citation",
     "salesforce_lead@0.1": "3.0.11: citation",
 }

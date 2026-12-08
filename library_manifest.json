@@ -227,8 +227,8 @@
     {
       "file": "ppds_menu_item.yaml",
       "name": "ppds_menu_item",
-      "rule_count": 45,
-      "rules_sha256": "30b80fea793a6d8896570958615e2d1ef713b5e27df173456558ebc379859131",
+      "rule_count": 47,
+      "rules_sha256": "1b042c72d14d71f56f7810f739b20d2574fc13a3cb116b3644c1fa8d40a1b5ad",
       "strict_schema": false,
       "version": "0.1"
     },
@@ -329,12 +329,12 @@
       "version": "0.1"
     }
   ],
-  "library_sha256": "efa53332cfe9238dc4fd69da6f8bf6b6a00ce1a8bc7df3c3c39fd5802682994d",
-  "library_version": "2026.12.04.1",
+  "library_sha256": "cbd143df83c51149b94fa93b7c117ee71d6288e44e9e72f77c2af0ef39f30b26",
+  "library_version": "2026.12.08",
   "manifest_version": 1,
   "source": {
-    "export_ref": "cloud-leads-2026-12-04",
-    "exported_at": "2026-12-04T15:44:47Z",
+    "export_ref": "cloud-leads-2026-12-08",
+    "exported_at": "2026-12-08T16:51:03Z",
     "origin": "OpenDQV Cloud starter library (golden copy; this directory is a mirror of it)"
   }
 }

@@ -4,6 +4,17 @@ All notable changes to OpenDQV are documented here.
 
 ## [Unreleased]
 
+### `ppds_menu_item`: an allergen list on an item declared free of that allergen is refused
+
+Mirrors the OpenDQV Cloud golden library (export `cloud-leads-2026-12-08`, library version 2026.12.08). Before this, a menu item with `contains_gluten: false` and `gluten_cereal_types: wheat` passed the Natasha's Law starter. Two error rules are added, so the contract has 47 rules:
+
+- `gluten_cereal_types_forbidden_if_no_gluten`: `gluten_cereal_types` must be blank when `contains_gluten` is false.
+- `tree_nut_types_forbidden_if_no_tree_nuts`: `tree_nut_types` must be blank when `contains_tree_nuts` is false.
+
+A blank, whitespace-only, `null` or `[]` list still passes, and a boolean `false` trigger matches as `'false'`. Sulphites deliberately get no such rule: declaration applies only above 10 mg/kg total SO2 (Regulation (EU) 1169/2011, Annex II point 12), so a sub-threshold `sulphites_ppm` on a "no sulphites" item is lawful.
+
+**Records that change verdict:** a `ppds_menu_item` record that declares `contains_gluten: false` with a non-blank `gluten_cereal_types`, or `contains_tree_nuts: false` with a non-blank `tree_nut_types`, now fails. `tests/test_ppds_allergen_forbidden_if_3_0_13.py` pins the decision table on both validate paths.
+
 ### README and llms.txt: observation mode, pipelines and benchmark context
 
 Documentation only; no change to the engine or the bundled contracts. `llms.txt` (read by AI assistants) carries the same points.
