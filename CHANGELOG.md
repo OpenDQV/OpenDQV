@@ -2,7 +2,7 @@
 
 All notable changes to OpenDQV are documented here.
 
-## [Unreleased]
+## [3.0.13] - 2026-12-08
 
 ### `ppds_menu_item`: an allergen list on an item declared free of that allergen is refused
 
@@ -24,6 +24,12 @@ Documentation only; no change to the engine or the bundled contracts. `llms.txt`
 - The throughput figure is stated as self-hosted (one c6i.large, 2 workers), with how it scales and OpenDQV Cloud's managed-engine latency and idle cold start alongside.
 - The OpenDQV Cloud section lists what the managed option adds, and notes that OpenDQV Cloud always requires authentication. The `AUTH_MODE=open` warning is unchanged.
 - `llms.txt` corrections: it listed 24 rule types (the engine has 25; `forbidden_values` was missing), and it said an error-severity failure "returns 422" — `/validate` answers `200` with `valid: false`. `tests/test_llms_txt_facts.py` now pins both, and keeps the OpenDQV Cloud sentences identical in README and llms.txt.
+
+### Release notes stop at the next version
+
+The GitHub release page for 3.0.12 also carried the whole 3.0.11 entry, because the release workflow copied CHANGELOG text until a `---` line and none separated the two. It now also stops at the next `## [` heading.
+
+---
 
 ## [3.0.12] - 2026-12-05
 
@@ -67,6 +73,8 @@ forced draft would let an import silently demote an ACTIVE contract.
 An imported `allowed_values` rule now says "<field> must be one of the valid
 values" (was "allowed values"), as OpenDQV Cloud does. Verdicts are
 unchanged.
+
+---
 
 ## [3.0.11] - 2026-12-04
 

@@ -79,7 +79,7 @@ jobs:
         id: notes
         run: |
           VERSION="${{ steps.version.outputs.version }}"
-          awk "/^## \[$VERSION\]/{found=1;next} found && /^---/{exit} found{print}" CHANGELOG.md > release_notes.txt
+          awk "/^## \[$VERSION\]/{found=1;next} found && (/^---/ || /^## \[/){exit} found{print}" CHANGELOG.md > release_notes.txt
           if [ ! -s release_notes.txt ]; then
             echo "No CHANGELOG entry found for v$VERSION."
             echo "Add a '## [$VERSION]' section to CHANGELOG.md before running this workflow."
