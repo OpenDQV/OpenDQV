@@ -1,0 +1,54 @@
+name: Install check retry
+
+# GitHub's hosted macOS runners are often short of capacity. A job that never
+# gets a runner is cancelled ("The job was not acquired by Runner of type
+# hosted even after multiple attempts") and the whole Install check run turns
+# red although nothing was installed, let alone failed: 7 of 14 daily runs in
+# December 2026, every one of them a runner cancellation. This re-runs those
+# jobs, at most twice. A run with any job that actually failed, or a job
+# cancelled for another reason, is left exactly as it is, so a real install
+# break stays red. If the runners are still unavailable after the retries,
+# the run stays red too: an unverified platform is not a pass.
+
+on:
+  workflow_run:
+    workflows: [Install check]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  retry:
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+      checks: read
+    steps:
+      - name: Re-run jobs that never got a runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          set -euo pipefail
+          jobs=$(gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
+            --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | "\(.id) \(.conclusion)"')
+          if [ -z "$jobs" ]; then
+            echo "No unsuccessful jobs; nothing to do."
+            exit 0
+          fi
+          while read -r id conclusion; do
+            if [ "$conclusion" != "cancelled" ]; then
+              echo "Job $id concluded '$conclusion': a real result, not retrying."
+              exit 0
+            fi
+            if ! gh api "repos/$REPO/check-runs/$id/annotations" --jq '.[].message' \
+                | grep -q "not acquired by Runner"; then
+              echo "Job $id was cancelled for another reason: not retrying."
+              exit 0
+            fi
+          done <<< "$jobs"
+          echo "Every unsuccessful job is a runner-capacity cancellation (attempt $ATTEMPT); re-running them."
+          gh api -X POST "repos/$REPO/actions/runs/$RUN_ID/rerun-failed-jobs"
