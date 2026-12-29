@@ -2,6 +2,24 @@
 
 All notable changes to OpenDQV are documented here.
 
+## [3.0.14] - 2026-12-29
+
+Dependency maintenance. No change to the rule engine, the API surface, the contract format, the bundled contracts or the response shape.
+
+### Dependencies
+
+The upper bounds in `pyproject.toml` are raised so a fresh `pip install opendqv` resolves current releases: `fastapi <0.169`, `starlette <1.12`, `uvicorn <0.59`, `httpx <0.30`, `strawberry-graphql <0.351` and, in the `server` extra, `gunicorn <28`. The pinned set in `requirements.txt` (used by the Docker image) moves to starlette 1.11.2, fastapi 0.168.5, uvicorn 0.58.0, gunicorn 27.0.1, mcp 2.4.1, httpx 0.29.0, strawberry-graphql 0.350.0, cryptography 51.0.1, streamlit 1.69.0, pandas 3.1.2 and regex 2026.12.31, among others.
+
+gunicorn 27.0 rejects with 400 a request whose `Transfer-Encoding` does not end with `chunked` (RFC 9112 §6.3). Core runs gunicorn with uvicorn workers, which already answered such requests with 400, so callers see no change.
+
+The full suite now passes on starlette 1.11.2. The test-database corruption seen on starlette 1.9.0 in October (issue #216) has not reproduced on 1.9, 1.10 or 1.11.2, and the issue is closed.
+
+### Install check
+
+The daily cross-platform Install check now re-runs, at most twice, jobs that GitHub never gave a runner. Hosted macOS runners were often short of capacity in December, and those runs turned red with nothing installed. A job that actually fails is never retried.
+
+---
+
 ## [3.0.13] - 2026-12-08
 
 ### `ppds_menu_item`: an allergen list on an item declared free of that allergen is refused
